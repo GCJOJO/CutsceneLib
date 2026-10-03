@@ -16,7 +16,7 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "io.github.gcjojo.fabric.ExampleModFabric"
+      "io.github.gcjojo.fabric.CutsceneLibFabric"
     ],
     "client": [
       "io.github.gcjojo.fabric.client.ExampleModFabricClient"
