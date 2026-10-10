@@ -1,0 +1,88 @@
+package io.github.gcjojo.cutscenelib.cutscene;
+
+import com.google.gson.*;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
+import io.github.gcjojo.liblib.math.CameraMath;
+import lombok.Getter;
+import lombok.Setter;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Cutscene {
+    private static Gson GSON = new GsonBuilder().create();
+
+    // Claude Slop
+    public record AnchorPoint(Vec3 anchorPos, Vector3f rotation) {
+        public static final AnchorPoint ORIGIN = new AnchorPoint(Vec3.ZERO, new Vector3f());
+
+        private Quaternionf quat() {
+            return CameraMath.toQuat(rotation).mul(new Quaternionf().rotationY((float) -Math.PI));
+        }
+
+        public Vec3 toWorld(Vec3 local) {
+            Vector3f v = quat().transform((float) local.x, (float) local.y, (float) local.z, new Vector3f());
+            return new Vec3(anchorPos.x + v.x, anchorPos.y + v.y, anchorPos.z + v.z);
+        }
+
+        public Vector3f toWorld(Vector3f local) {
+            return CameraMath.toRot(quat().mul(CameraMath.toQuat(local)));
+        }
+    }
+
+    @Getter
+    @Setter
+    private AnchorPoint anchor;
+
+    private final List<CutsceneEntity> entities = new ArrayList<>();
+    private float currentFrame = 0;
+
+    public List<CutsceneEntity> entities() { return entities; }
+
+    // Claude Slop
+    public static final Codec<Cutscene> CODEC = CutsceneEntity.CODEC.listOf()
+            .fieldOf("entities")
+            .xmap(list -> { var c = new Cutscene(); c.entities.addAll(list); return c; }, Cutscene::entities)
+            .codec();
+
+    public static Cutscene fromJson(JsonElement json) {
+        return CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(JsonParseException::new);
+    }
+
+    public static Cutscene fromJson(String text) {
+        return fromJson(JsonParser.parseString(text));
+    }
+
+    public JsonElement toJson() {
+        return CODEC.encodeStart(JsonOps.INSTANCE, this).getPartialOrThrow(JsonParseException::new);
+    }
+
+    public String toJsonText() {
+        return GSON.toJson(toJson());
+    }
+
+    public Cutscene copy() {
+        JsonElement json = CODEC.encodeStart(JsonOps.INSTANCE, this).getOrThrow(IllegalStateException::new);
+        return CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(IllegalStateException::new);
+    }
+
+    // Fin Claude Slop
+
+    public void updateCutscene(float deltaTicks) {
+        currentFrame += deltaTicks;
+        entities.forEach(entity -> entity.apply(currentFrame));
+    }
+
+    public void addEntity(CutsceneEntity newEntity) {
+        entities.add(newEntity);
+    }
+
+    public void activate() {
+        entities.forEach(CutsceneEntity::activate);
+    }
+}

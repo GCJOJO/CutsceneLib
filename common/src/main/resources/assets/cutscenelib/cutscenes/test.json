@@ -1,0 +1,27 @@
+{
+  "entities": [
+    {
+      "type": "cutscenelib:camera",
+      "tracks": {
+        "pos": {
+          "type": "cutscenelib:position",
+          "keyframes": [
+            { "frame": 0,   "data": [0.0, 2.0, -6.0] },
+            { "frame": 50,  "easing": "sine_in_out", "data": [-6.0, 3.0, 0.0] },
+            { "frame": 100, "easing": "sine_in_out", "data": [0.0, 4.0, 6.0] },
+            { "frame": 140, "easing": "cubic_out",    "data": [0.0, 2.0, 3.0] }
+          ]
+        },
+        "rot": {
+          "type": "cutscenelib:rotation",
+          "keyframes": [
+            { "frame": 0,   "data": [8.0, 0.0, 0.0] },
+            { "frame": 50,  "easing": "sine_in_out", "data": [12.0, -90.0, 0.0] },
+            { "frame": 100, "easing": "sine_in_out", "data": [14.0, -180.0, 0.0] },
+            { "frame": 140, "easing": "quad_in_out",  "data": [5.0, -180.0, 10.0] }
+          ]
+        }
+      }
+    }
+  ]
+}

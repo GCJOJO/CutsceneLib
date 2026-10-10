@@ -41,6 +41,14 @@ dependencies {
     modImplementation "dev.architectury:architectury-fabric:$rootProject.architectury_api_version"
     modImplementation "com.github.GCJOJO.LibLib:LibLib-fabric:${liblib_version}"
 
+    modImplementation "org.incendo:cloud-fabric:${cloud_version}"
+    include "org.incendo:cloud-fabric:${cloud_version}"
+
+    include "org.incendo:cloud-core:${cloud_core_version}"
+
+    implementation "org.incendo:cloud-annotations:${cloud_annotations_version}"
+    include "org.incendo:cloud-annotations:${cloud_annotations_version}"
+
     common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
 }

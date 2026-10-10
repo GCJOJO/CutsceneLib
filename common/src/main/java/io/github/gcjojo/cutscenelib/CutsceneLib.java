@@ -1,0 +1,63 @@
+package io.github.gcjojo.cutscenelib;
+
+import com.mojang.logging.LogUtils;
+import dev.architectury.event.EventResult;
+import dev.architectury.event.events.common.BlockEvent;
+import dev.architectury.networking.NetworkManager;
+import dev.architectury.registry.ReloadListenerRegistry;
+import io.github.gcjojo.cutscenelib.command.CutsceneCommand;
+import io.github.gcjojo.cutscenelib.cutscene.CutsceneLoader;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneCamera;
+import io.github.gcjojo.cutscenelib.network.CutsceneNetwork;
+import io.github.gcjojo.cutscenelib.network.payloads.StartCutscenePayload;
+import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityTypes;
+import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
+import io.github.gcjojo.liblib.commands.CameraCommand;
+import io.github.gcjojo.liblib.commands.FadeCommand;
+import io.github.gcjojo.liblib.commands.HideGUICommand;
+import io.github.gcjojo.liblib.commands.LockInputCommand;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
+import org.incendo.cloud.CommandManager;
+import org.incendo.cloud.annotations.AnnotationParser;
+import org.slf4j.Logger;
+
+public final class CutsceneLib {
+    public static final String MOD_ID = "cutscenelib";
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    public static Logger getLogger() {
+        return LOGGER;
+    }
+
+    public static void init() {
+        CutsceneNetwork.registerPackets();
+
+        CutsceneEntityTypes.register(CutsceneCamera.TYPE);
+        TrackTypes.register(TrackTypes.POSITION);
+        TrackTypes.register(TrackTypes.ROTATION);
+        TrackTypes.register(TrackTypes.FOV);
+        TrackTypes.register(TrackTypes.VISIBLE);
+
+        BlockEvent.BREAK.register((level, pos, state, player, xp) -> {
+            NetworkManager.sendToPlayer(player, new StartCutscenePayload());
+            return EventResult.pass();
+        });
+
+        ReloadListenerRegistry.register(
+                PackType.CLIENT_RESOURCES,
+                new CutsceneLoader(),
+                ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "cutscenes"));
+    }
+
+    public static void registerCommands(CommandManager<CommandSourceStack> commandManager) {
+        AnnotationParser<CommandSourceStack> annotationParser = new AnnotationParser<>(commandManager, CommandSourceStack.class);
+        annotationParser.parse(new CutsceneCommand());
+    }
+
+    public static void initClient() {
+        CutsceneNetwork.registerClientListeners();
+    }
+}

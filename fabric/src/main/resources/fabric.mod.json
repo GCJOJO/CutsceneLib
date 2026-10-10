@@ -19,7 +19,7 @@
       "io.github.gcjojo.fabric.CutsceneLibFabric"
     ],
     "client": [
-      "io.github.gcjojo.fabric.client.ExampleModFabricClient"
+      "io.github.gcjojo.fabric.client.CutsceneLibFabricClient"
     ]
   },
   "mixins": [
