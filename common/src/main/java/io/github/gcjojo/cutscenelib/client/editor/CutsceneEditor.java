@@ -1,6 +1,7 @@
 package io.github.gcjojo.cutscenelib.client.editor;
 
 import dev.architectury.platform.Platform;
+import imgui.extension.imguizmo.flag.Mode;
 import imgui.extension.imguizmo.flag.Operation;
 import io.github.gcjojo.cutscenelib.client.editor.panels.CutsceneFileDialogue;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
@@ -40,6 +41,7 @@ public class CutsceneEditor {
     public String selectedTrack;
     public float selectedKey = Float.NaN;
     public int gizmoOperation = Operation.TRANSLATE;
+    public int gizmoCoordinateMode = Mode.WORLD;
 
     public CutsceneEditor(ResourceLocation newId, Cutscene newCutscene) {
         id = newId;

@@ -89,6 +89,10 @@ public class ViewportPanel {
         ImGui.sameLine();
         if (ImGui.radioButton("Rotate", ed.gizmoOperation == Operation.ROTATE)) ed.gizmoOperation = Operation.ROTATE;
         ImGui.sameLine();
+        if (ImGui.radioButton("Local", ed.gizmoCoordinateMode == Mode.LOCAL)) ed.gizmoCoordinateMode = Mode.LOCAL;
+        ImGui.sameLine();
+        if (ImGui.radioButton("Global", ed.gizmoCoordinateMode == Mode.WORLD)) ed.gizmoCoordinateMode = Mode.WORLD;
+        ImGui.sameLine();
         if (ImGui.checkbox("Camera View", ed.previewCamera)) ed.previewCamera = !ed.previewCamera;
         ImGui.sameLine();
         if (ImGui.checkbox("Frustums", ed.showFrustums)) ed.showFrustums = !ed.showFrustums;
@@ -141,7 +145,7 @@ public class ViewportPanel {
         ImGuizmo.setOrthographic(false);
         ImGuizmo.setDrawList();
         ImGuizmo.setRect(x, y, w, h);
-        ImGuizmo.manipulate(viewArr, projArr, ed.gizmoOperation, Mode.LOCAL, modelArr);
+        ImGuizmo.manipulate(viewArr, projArr, ed.gizmoOperation, ed.gizmoCoordinateMode, modelArr);
 
         if (ImGuizmo.isUsing()) {
             Matrix4f m = new Matrix4f().set(modelArr);
