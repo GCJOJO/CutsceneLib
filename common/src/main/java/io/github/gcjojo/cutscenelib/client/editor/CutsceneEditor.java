@@ -2,7 +2,9 @@ package io.github.gcjojo.cutscenelib.client.editor;
 
 import dev.architectury.platform.Platform;
 import imgui.extension.imguizmo.flag.Operation;
+import io.github.gcjojo.cutscenelib.client.editor.panels.CutsceneFileDialogue;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
+import io.github.gcjojo.cutscenelib.cutscene.CutsceneFiles;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneCamera;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
@@ -10,6 +12,8 @@ import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityType;
 import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
 import io.github.gcjojo.liblib.math.CameraMath;
 import io.github.gcjojo.liblib.tween.Easing;
+import lombok.Getter;
+import lombok.Setter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -27,15 +31,15 @@ public class CutsceneEditor {
 
     public final ResourceLocation id;
     public final Cutscene cutscene;
+    public Path file = null;
 
     public float frame;
-    public boolean playing, loop = true, previewCamera;
+    public boolean playing, loop, showFrustums = true, previewCamera;
 
     public int selectedEntity = -1;
     public String selectedTrack;
     public float selectedKey = Float.NaN;
     public int gizmoOperation = Operation.TRANSLATE;
-    public Cutscene.AnchorPoint anchor;
 
     public CutsceneEditor(ResourceLocation newId, Cutscene newCutscene) {
         id = newId;
@@ -89,7 +93,7 @@ public class CutsceneEditor {
     }
 
     public void setFrame(float f) {
-        frame = Math.clamp(Math.round(f), 0, length());
+        frame = Math.clamp(Math.round(f), 0, length() + 40);
     }
 
     public void togglePlay() {
@@ -131,7 +135,14 @@ public class CutsceneEditor {
     public Quaternionf toWorldQuat(CutsceneEntity e, float f) {
         CutsceneTrack<?> t = e.tracks.get("rot");
         Vector3f local = t != null && t.type() == TrackTypes.ROTATION ? (Vector3f) t.sample(f) : null;
-        return local == null ? anchor().quat() : anchor().quat().mul(CameraMath.toQuat(local));
+        if (local == null) local = new Vector3f();
+        return anchor().quat().mul(CameraMath.toQuat(local));
+    }
+
+    public double fov(CutsceneEntity e, float f) {
+        CutsceneTrack<?> t = e.tracks.get("fov");
+        if (t != null && t.type() == TrackTypes.FOV && t.sample(f) instanceof Double d) return d;
+        return Minecraft.getInstance().options.fov().get();
     }
 
     public void onGizmo(CutsceneEntity e, Vec3 worldPos, Quaternionf worldQuat) {
@@ -141,7 +152,7 @@ public class CutsceneEditor {
             CutsceneTrack<?> t = e.tracks().get("pos");
             if(t != null) setKey(t, f, anchor().toLocal(worldPos));
         }
-        if(gizmoOperation == Operation.TRANSLATE)
+        if(gizmoOperation == Operation.ROTATE)
         {
             CutsceneTrack<?> t = e.tracks().get("rot");
             if(t != null) setKey(t, f, anchor().toLocalRot(worldQuat));
@@ -190,11 +201,11 @@ public class CutsceneEditor {
         select(cutscene.entities().size() - 1, null, Float.NaN);
     }
 
-    public Path save() throws IOException {
-        Path p = Platform.getConfigFolder().resolve("cutscenes")
-                .resolve(id.getNamespace()).resolve(id.getPath() + ".json");
-        Files.createDirectories(p.getParent());
-        Files.writeString(p, cutscene.toJsonText());
-        return p;
+    public void save() throws IOException {
+        CutsceneFiles.write(file, cutscene);
+    }
+
+    public boolean shouldShowFrustums() {
+        return showFrustums && !previewCamera;
     }
 }

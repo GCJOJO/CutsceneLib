@@ -14,24 +14,24 @@ import org.joml.Vector3f;
 public class InspectorPanel {
 
     public void render(CutsceneEditor ed) {
-        ImGui.begin("Inspecteur");
+        ImGui.begin("Inspector");
 
         anchorSection(ed);
         ImGui.separator();
 
         CutsceneEntity e = ed.entity();
         if (e == null) {
-            ImGui.textDisabled("Sélectionne une entité dans la timeline.");
+            ImGui.textDisabled("Select an entity in the timeline");
             ImGui.end();
             return;
         }
 
-        ImGui.text("Entité");
+        ImGui.text("Entity");
         ImGui.textDisabled(e.type().id().toString());
         ImGui.separator();
 
-        ImGui.text("Valeurs à la frame " + Math.round(ed.frame));
-        ImGui.textDisabled("Modifier une valeur crée / met à jour la keyframe de cette frame.");
+        ImGui.text("Values at Frame " + Math.round(ed.frame));
+        ImGui.textDisabled("Edit to create a new keyframe / update existing keyframe.");
         for (var entry : e.tracks.entrySet()) trackValue(ed, entry.getKey(), entry.getValue());
 
         keyframeSection(ed);
@@ -39,14 +39,14 @@ public class InspectorPanel {
     }
 
     private void anchorSection(CutsceneEditor ed) {
-        ImGui.text("Ancre de lecture");
-        Cutscene.AnchorPoint a = ed.anchor;
+        ImGui.text("Anchor Point");
+        Cutscene.AnchorPoint a = ed.anchor();
         float[] p = {(float) a.anchorPos().x, (float) a.anchorPos().y, (float) a.anchorPos().z};
         float[] r = {a.rotation().x, a.rotation().y, a.rotation().z}; // (pitch, yaw, roll) en degrés
         boolean changed = ImGui.dragFloat3("Position##anchor", p, 0.1f);
         changed |= ImGui.dragFloat3("Rotation##anchor", r, 0.5f);
-        if (changed) ed.anchor = new Cutscene.AnchorPoint(new Vec3(p[0], p[1], p[2]), new Vector3f(r[0], r[1], r[2]));
-        if (ImGui.button("Ancre = position du joueur")) ed.anchorToPlayer();
+        if (changed) ed.cutscene.setAnchor(new Cutscene.AnchorPoint(new Vec3(p[0], p[1], p[2]), new Vector3f(r[0], r[1], r[2])));
+        if (ImGui.button("Set Anchor to Player Position")) ed.anchorToPlayer();
     }
 
     private <T> void trackValue(CutsceneEditor ed, String name, CutsceneTrack<T> track) {
@@ -74,7 +74,7 @@ public class InspectorPanel {
             float[] a = {f};
             return ImGui.dragFloat(label, a, 0.1f) ? (Object) a[0] : null;
         }
-        ImGui.textDisabled(label + " : type non éditable");
+        ImGui.textDisabled(label + " : Uneditable type");
         return null;
     }
 
@@ -85,14 +85,14 @@ public class InspectorPanel {
         if (kf == null) return;
 
         ImGui.separator();
-        ImGui.text("Keyframe sélectionnée");
+        ImGui.text("Selected Keyframe");
         int[] f = {(int) ed.selectedKey};
         if (ImGui.dragInt("Frame", f, 0.2f, 0, 100000)) ed.moveSelectedKey(f[0]);
 
         Easing current = kf.easing();
         String name = Easings.nameOf(current);
         float key = ed.selectedKey;
-        if (ImGui.button((name == null ? "(personnalisé)" : name) + "##ease")) ImGui.openPopup("ease_pick");
+        if (ImGui.button((name == null ? "(custom)" : name) + "##ease")) ImGui.openPopup("ease_pick");
         ImGui.sameLine();
         ImGui.text("Easing");
         if (ImGui.beginPopup("ease_pick")) {

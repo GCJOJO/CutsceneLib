@@ -16,13 +16,13 @@ import org.joml.Vector3f;
 public class CutsceneCamera extends CutsceneEntity {
     @Getter
     @Setter
-    public Vec3 position;
+    public Vec3 position = Vec3.ZERO;
     @Getter
     @Setter
-    public Vector3f rotation;
+    public Vector3f rotation = new Vector3f(0f);
     @Getter
     @Setter
-    public double fov;
+    public double fov = 70f;
 
     public CutsceneCamera() {
         bind("pos", TrackTypes.POSITION, this::getPosition, this::setPosition);

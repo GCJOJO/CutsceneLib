@@ -2,9 +2,10 @@ package io.github.gcjojo.cutscenelib.client.editor;
 
 import imgui.ImGui;
 import imgui.flag.ImGuiKey;
-import io.github.gcjojo.cutscenelib.client.editor.panels.InspectorPanel;
-import io.github.gcjojo.cutscenelib.client.editor.panels.TimelinePanel;
-import io.github.gcjojo.cutscenelib.client.editor.panels.ViewportPanel;
+import io.github.gcjojo.cutscenelib.client.editor.panels.*;
+import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
+import io.github.gcjojo.cutscenelib.cutscene.CutsceneFiles;
+import io.github.gcjojo.cutscenelib.cutscene.CutsceneManager;
 import io.github.gcjojo.liblib.client.ClientCameraManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,10 +16,12 @@ import java.io.IOException;
 
 // Claude Slop
 public class CutsceneEditorScreen extends Screen {
-    private final CutsceneEditor editor;
+    private CutsceneEditor editor;
+    private final IdPrompt newPrompt = new IdPrompt("New cutscene");
     private final ViewportPanel viewport = new ViewportPanel();
     private final TimelinePanel timeline = new TimelinePanel();
     private final InspectorPanel inspector = new InspectorPanel();
+    private final CutsceneFileDialogue fileDialogue = new CutsceneFileDialogue();
 
     private boolean opened, hideGuiBefore;
     private long last = System.nanoTime();
@@ -26,6 +29,9 @@ public class CutsceneEditorScreen extends Screen {
     public CutsceneEditorScreen(CutsceneEditor newEditor) {
         super(Component.literal("Cutscene Editor"));
         editor = newEditor;
+
+        if(editor.cutscene.getId() == null)
+            newPrompt.open("minecraft:");
     }
 
     @Override
@@ -54,6 +60,21 @@ public class CutsceneEditorScreen extends Screen {
 
         ImGuiLayer.frame(() -> {
             mainMenu();
+            newPrompt.render(
+                    id -> CutsceneManager.getCutscenes().containsKey(id),
+                    id -> editor = new CutsceneEditor(id, new Cutscene(id))
+            );
+            fileDialogue.render(
+                    (cutscene, path) -> {
+                        editor = new CutsceneEditor(cutscene.getId(), cutscene);
+                        editor.file = path;
+                    },
+                    (newId, path) -> {
+                        editor = new CutsceneEditor(newId, editor.cutscene.copyAs(newId));
+                        editor.file = path;
+                        save();
+                    }
+            );
             ImGui.dockSpaceOverViewport();
             viewport.render(editor, dt);
             timeline.render(editor);
@@ -65,8 +86,11 @@ public class CutsceneEditorScreen extends Screen {
     private void mainMenu() {
         if(!ImGui.beginMainMenuBar()) return;
         if(ImGui.beginMenu("Files")) {
-            if(ImGui.menuItem("Save", "Ctrl+S")) save();
-            if(ImGui.menuItem("Close")) onClose();
+            if(ImGui.menuItem("New Cutscene", "Ctrl+N")) newPrompt.open("minecraft:");
+            if(ImGui.menuItem("Open", "Ctrl+O")) fileDialogue.open(CutsceneFileDialogue.Mode.OPEN, editor.id);
+            if(ImGui.menuItem("Save", "Ctrl+Alt+S")) saveOrAsk();
+            if(ImGui.menuItem("Save As", "Ctrl+S")) fileDialogue.open(CutsceneFileDialogue.Mode.SAVE_AS, editor.id);
+            if(ImGui.menuItem("Close", "F7")) onClose();
             ImGui.endMenu();
         }
         ImGui.endMainMenuBar();
@@ -74,17 +98,27 @@ public class CutsceneEditorScreen extends Screen {
 
     private void shortcuts() {
         if(ImGui.getIO().getWantTextInput()) return;
-        if(ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.S)) save();
+        if(ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.N)) newPrompt.open("minecraft:");
+        if(ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.O)) fileDialogue.open(CutsceneFileDialogue.Mode.OPEN, editor.id);
+        if(ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.S)) saveOrAsk();
+        if(ImGui.getIO().getKeyCtrl() && ImGui.getIO().getKeyAlt() && ImGui.isKeyPressed(ImGuiKey.S)) fileDialogue.open(CutsceneFileDialogue.Mode.SAVE_AS, editor.id);
+        if(ImGui.isKeyPressed(ImGuiKey.F7)) onClose();
+
         if (ImGui.isKeyPressed(ImGuiKey.Space)) editor.togglePlay();
         if (ImGui.isKeyPressed(ImGuiKey.Delete)) editor.deleteSelectedKey();
+    }
+
+    private void saveOrAsk() {
+        if(editor.file == null) fileDialogue.open(CutsceneFileDialogue.Mode.SAVE_AS, editor.id);
+        else save();
     }
 
     private void save() {
         try {
             Minecraft mc = Minecraft.getInstance();
-            var path = editor.save();
+            editor.save();
             if (mc.player != null)
-                mc.player.displayClientMessage(Component.literal("Cutscene saved to file : " + path), false);
+                mc.player.displayClientMessage(Component.literal("Cutscene saved to file : " + CutsceneFiles.path(fileDialogue.root(), editor.id) + ".json"), false);
         } catch (IOException e) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null)
@@ -97,6 +131,7 @@ public class CutsceneEditorScreen extends Screen {
 
     @Override
     public void removed() {
+        ViewportAspect.reset();
         Minecraft.getInstance().options.hideGui = hideGuiBefore;
         ClientCameraManager.setActive(false);
         viewport.close();

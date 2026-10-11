@@ -7,6 +7,7 @@ import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
 import io.github.gcjojo.liblib.math.CameraMath;
 import lombok.Getter;
 import lombok.Setter;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -50,29 +51,37 @@ public class Cutscene {
 
     @Getter
     @Setter
-    private AnchorPoint anchor;
+    private AnchorPoint anchor = AnchorPoint.ORIGIN;
+    @Getter
+    private final ResourceLocation id;
 
     private final List<CutsceneEntity> entities = new ArrayList<>();
     private float currentFrame = 0;
 
     public List<CutsceneEntity> entities() { return entities; }
 
-    // Claude Slop
-    public static final Codec<Cutscene> CODEC = CutsceneEntity.CODEC.listOf()
-            .fieldOf("entities")
-            .xmap(list -> { var c = new Cutscene(); c.entities.addAll(list); return c; }, Cutscene::entities)
-            .codec();
-
-    public static Cutscene fromJson(JsonElement json) {
-        return CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(JsonParseException::new);
+    public Cutscene(ResourceLocation newId) {
+        id = newId;
     }
 
-    public static Cutscene fromJson(String text) {
-        return fromJson(JsonParser.parseString(text));
+    // Claude Slop
+    public static Codec<Cutscene> codec(ResourceLocation id) {
+        return CutsceneEntity.CODEC.listOf()
+                .fieldOf("entities")
+                .xmap(list -> { var c = new Cutscene(id); c.entities.addAll(list); return c; }, Cutscene::entities)
+                .codec();
+    }
+
+    public static Cutscene fromJson(JsonElement json, ResourceLocation id) {
+        return codec(id).parse(JsonOps.INSTANCE, json).getOrThrow(JsonParseException::new);
+    }
+
+    public static Cutscene fromJson(String text, ResourceLocation id) {
+        return fromJson(JsonParser.parseString(text), id);
     }
 
     public JsonElement toJson() {
-        return CODEC.encodeStart(JsonOps.INSTANCE, this).getPartialOrThrow(JsonParseException::new);
+        return codec(getId()).encodeStart(JsonOps.INSTANCE, this).getPartialOrThrow(JsonParseException::new);
     }
 
     public String toJsonText() {
@@ -80,8 +89,13 @@ public class Cutscene {
     }
 
     public Cutscene copy() {
-        JsonElement json = CODEC.encodeStart(JsonOps.INSTANCE, this).getOrThrow(IllegalStateException::new);
-        return CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(IllegalStateException::new);
+        JsonElement json = codec(getId()).encodeStart(JsonOps.INSTANCE, this).getOrThrow(IllegalStateException::new);
+        return codec(getId()).parse(JsonOps.INSTANCE, json).getOrThrow(IllegalStateException::new);
+    }
+
+    public Cutscene copyAs(ResourceLocation newId) {
+        JsonElement json = codec(id).encodeStart(JsonOps.INSTANCE, this).getOrThrow(IllegalStateException::new);
+        return codec(newId).parse(JsonOps.INSTANCE, json).getOrThrow(IllegalStateException::new);
     }
 
     // Fin Claude Slop

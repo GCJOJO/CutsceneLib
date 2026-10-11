@@ -3,14 +3,14 @@ package io.github.gcjojo.cutscenelib.client.editor.panels;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.Window;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.extension.imguizmo.ImGuizmo;
 import imgui.extension.imguizmo.flag.Mode;
 import imgui.extension.imguizmo.flag.Operation;
-import io.github.gcjojo.cutscenelib.client.editor.CutsceneEditor;
-import io.github.gcjojo.cutscenelib.client.editor.EditorCamera;
+import io.github.gcjojo.cutscenelib.client.editor.*;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
 import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
@@ -27,6 +27,10 @@ import org.lwjgl.opengl.GL30;
 
 // Claude Slop
 public class ViewportPanel {
+    private static final String[] RATIO_NAMES = { "Free", "16:9", "21:9", "4:3", "1:1" };
+    private static final float[] RATIOS = { 0f, 16f / 9, 21f / 9, 4f / 3, 1f };
+    private int ratioIdx = 0;
+
     private static final int PATH = 0xFF40B8F0, KEY = 0xFF40B8F0, WHITE = 0xFFFFFFFF;
 
     private final EditorCamera camera = new EditorCamera();
@@ -61,9 +65,15 @@ public class ViewportPanel {
         ImVec2 avail = ImGui.getContentRegionAvail();
         if (target == null || avail.x < 8 || avail.y < 8) { ImGui.end(); return; }
 
-        float aspect = (float) target.width / target.height;
-        float w = avail.x, h = w / aspect;
-        if (h > avail.y) { h = avail.y; w = h * aspect; }
+        float w = avail.x, h = avail.y;
+        float ratio = RATIOS[ratioIdx];
+        if(ratio > 0) {
+            h = w / ratio;
+            if(h > avail.y) { h = avail.y; w = h * ratio; }
+            ImGui.setCursorPos(ImGui.getCursorPosX() + (avail.x - w) * 0.5f, ImGui.getCursorPosY() + (avail.y - h) * 0.5f);
+        }
+        float aspect = w / h;
+        ViewportAspect.set(aspect);
 
         ImVec2 p = ImGui.getCursorScreenPos();
         ImGui.image(target.getColorTextureId(), w, h, 0, 1, 1, 0); // texture OpenGL : axe V inversé
@@ -80,6 +90,15 @@ public class ViewportPanel {
         if (ImGui.radioButton("Rotate", ed.gizmoOperation == Operation.ROTATE)) ed.gizmoOperation = Operation.ROTATE;
         ImGui.sameLine();
         if (ImGui.checkbox("Camera View", ed.previewCamera)) ed.previewCamera = !ed.previewCamera;
+        ImGui.sameLine();
+        if (ImGui.checkbox("Frustums", ed.showFrustums)) ed.showFrustums = !ed.showFrustums;
+        ImGui.sameLine();
+        ImGui.setNextItemWidth(80);
+        if (ImGui.beginCombo("##ratio", RATIO_NAMES[ratioIdx])) {
+            for (int i = 0; i < RATIOS.length; i++)
+                if (ImGui.selectable(RATIO_NAMES[i], i == ratioIdx)) ratioIdx = i;
+            ImGui.endCombo();
+        }
         ImGui.sameLine();
         ImGui.textDisabled("Right Click + WASD to fly");
     }
@@ -99,6 +118,13 @@ public class ViewportPanel {
 
         CutsceneEntity e = ed.entity();
         if (e != null) drawPath(ed, e, dl, viewProj, cam, x, y, w, h);
+
+        Window win = Minecraft.getInstance().getWindow();
+        float outputAspect = RATIOS[ratioIdx] > 0 ? RATIOS[ratioIdx] : (float) win.getWidth() / win.getHeight();
+        CameraFrustumGizmo.drawAll(ed, dl, viewProj, cam, x, y, w, h, outputAspect);
+
+        AnchorPointGizmo.draw(ed, ed.cutscene.getAnchor(), dl, viewProj, cam, x, y, w, h);
+
         dl.popClipRect();
 
         if (e == null || ed.playing || ed.previewCamera) return;

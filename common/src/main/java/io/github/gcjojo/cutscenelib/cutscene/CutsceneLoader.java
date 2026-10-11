@@ -25,7 +25,7 @@ public class CutsceneLoader extends SimpleJsonResourceReloadListener {
         Map<ResourceLocation, Cutscene> cutscenes = new HashMap<>();
 
         files.forEach((id, json) -> {
-            Cutscene.CODEC.parse(JsonOps.INSTANCE, json)
+            Cutscene.codec(id).parse(JsonOps.INSTANCE, json)
                     .resultOrPartial(error -> CutsceneLib.getLogger().error("Invalid Cutscene {} : {}", id, error))
                     .ifPresent(cutscene -> cutscenes.put(id, cutscene));
         });

@@ -29,6 +29,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
+import org.checkerframework.checker.units.qual.C;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.annotations.AnnotationParser;
 import org.lwjgl.glfw.GLFW;
@@ -56,8 +57,16 @@ public final class CutsceneLib {
 
         ClientTickEvent.CLIENT_POST.register(minecraft -> {
             while(OPEN_EDITOR.consumeClick()) {
-                Cutscene working = new Cutscene();
-                minecraft.setScreen(new CutsceneEditorScreen(new CutsceneEditor(ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "new_cutscene"), working)));
+                if(minecraft.screen instanceof CutsceneEditorScreen) {
+                    minecraft.screen.onClose();
+                    return;
+                }
+
+                if(CutsceneManager.currentCutscene == null)
+                    CutsceneManager.currentCutscene = new Cutscene(null);
+
+                Cutscene working = CutsceneManager.currentCutscene;
+                minecraft.setScreen(new CutsceneEditorScreen(new CutsceneEditor(working.getId(), working)));
             }
         });
 

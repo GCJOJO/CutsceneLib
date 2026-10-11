@@ -40,7 +40,7 @@ public class TimelinePanel {
     // ---- barre d'outils --------------------------------------------------------------------
 
     private void toolbar(CutsceneEditor ed) {
-        if (ImGui.button(ed.playing ? "Pause" : "Lecture")) ed.togglePlay();
+        if (ImGui.button(ed.playing ? "Pause" : "Play")) ed.togglePlay();
         ImGui.sameLine();
         if (ImGui.button("<<")) { ed.playing = false; ed.setFrame(0); }
         ImGui.sameLine();
@@ -48,10 +48,10 @@ public class TimelinePanel {
         ImGui.setNextItemWidth(70);
         if (ImGui.dragInt("##frame", fr, 0.2f, 0, (int) ed.length())) ed.setFrame(fr[0]);
         ImGui.sameLine();
-        if (ImGui.checkbox("Boucle", ed.loop)) ed.loop = !ed.loop;
+        if (ImGui.checkbox("Loop", ed.loop)) ed.loop = !ed.loop;
         ImGui.sameLine();
 
-        if (ImGui.button("+ Entité")) ImGui.openPopup("add_entity");
+        if (ImGui.button("+ Entity")) ImGui.openPopup("add_entity");
         if (ImGui.beginPopup("add_entity")) {
             for (CutsceneEntityType<?> t : CutsceneEntityTypes.all())
                 if (ImGui.menuItem(t.id().toString())) ed.addEntity(t);
@@ -59,10 +59,10 @@ public class TimelinePanel {
         }
         ImGui.sameLine();
 
-        if (ImGui.button("+ Piste")) ImGui.openPopup("add_track");
+        if (ImGui.button("+ Track")) ImGui.openPopup("add_track");
         if (ImGui.beginPopup("add_track")) {
             CutsceneEntity e = ed.entity();
-            if (e == null) ImGui.textDisabled("Sélectionne une entité");
+            if (e == null) ImGui.textDisabled("Select an Entity");
             else {
                 boolean any = false;
                 for (Map.Entry<String, TrackType<?>> en : e.availableTracks().entrySet()) {
@@ -73,7 +73,7 @@ public class TimelinePanel {
                         ed.select(ed.selectedEntity, en.getKey(), 0f);
                     }
                 }
-                if (!any) ImGui.textDisabled("Toutes les pistes existent");
+                if (!any) ImGui.textDisabled("No tracks can be added");
             }
             ImGui.endPopup();
         }
@@ -181,7 +181,7 @@ public class TimelinePanel {
             else dl.addText(win.x + 26, y + 4, DIM, row.track);
         }
         dl.addRectFilled(win.x, win.y, win.x + LABEL_W, win.y + RULER_H, BG_BAR);
-        dl.addText(win.x + 8, win.y + 4, DIM, "Entités / pistes");
+        dl.addText(win.x + 8, win.y + 4, DIM, "Entities / Tracks");
         dl.addTriangleFilled(px - 6, win.y, px + 6, win.y, px, win.y + 9, HEAD);
 
         popups(ed);
@@ -197,14 +197,14 @@ public class TimelinePanel {
                 ImGui.endMenu();
             }
             ImGui.separator();
-            if (ImGui.menuItem("Supprimer la keyframe")) ed.deleteSelectedKey();
+            if (ImGui.menuItem("Delete Keyframe")) ed.deleteSelectedKey();
             ImGui.endPopup();
         }
         if (ImGui.beginPopup("lane_ctx")) {
             CutsceneTrack<?> t = ed.track();
-            if (t != null && ImGui.menuItem("Ajouter une keyframe (frame " + (int) ctxFrame + ")")) ed.addKeyAt(t, ctxFrame);
+            if (t != null && ImGui.menuItem("Add Keyframe (frame " + (int) ctxFrame + ")")) ed.addKeyAt(t, ctxFrame);
             ImGui.separator();
-            if (ImGui.menuItem("Supprimer la piste")) ed.deleteSelectedTrack();
+            if (ImGui.menuItem("Delete Track")) ed.deleteSelectedTrack();
             ImGui.endPopup();
         }
     }
