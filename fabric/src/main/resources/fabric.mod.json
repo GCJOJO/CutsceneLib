@@ -3,13 +3,13 @@
   "id": "cutscenelib",
   "version": "${version}",
   "name": "CutsceneLib",
-  "description": "This is an example description! Tell everyone what your mod is about!",
+  "description": "A simple Cutscene Library for Minecraft.",
   "authors": [
-    "Me!"
+    "GCJOJO"
   ],
   "contact": {
-    "homepage": "https://fabricmc.net/",
-    "sources": "https://github.com/FabricMC/fabric-example-mod"
+    "homepage": "",
+    "sources": ""
   },
   "license": "CC0-1.0",
   "icon": "assets/cutscenelib/icon.png",
@@ -30,6 +30,7 @@
     "minecraft": "~1.21.1",
     "java": ">=21",
     "architectury": ">=13.0.11",
+    "liblib" : ">=${liblib_version}",
     "fabric-api": "*"
   },
   "suggests": {
