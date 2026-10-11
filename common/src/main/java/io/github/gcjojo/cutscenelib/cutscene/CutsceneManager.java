@@ -40,6 +40,9 @@ public class CutsceneManager {
 
         LibLib.setHideHand(false);
         LibLib.setHideHud(false);
+
+        LibLib.setLockMouseInput(false);
+        LibLib.setLockKeyboardInput(false);
     }
 
     public static void playCutscene(ResourceLocation cutsceneId) {
@@ -52,8 +55,12 @@ public class CutsceneManager {
         Cutscene.AnchorPoint anchor = new Cutscene.AnchorPoint(player.position(), new Vector3f(player.getXRot(), player.getYRot(), 0));
         currentCutscene.setAnchor(anchor);
         currentCutscene.activate();
+
         LibLib.setHideHand(true);
         LibLib.setHideHud(true);
+
+        LibLib.setLockMouseInput(true);
+        LibLib.setLockKeyboardInput(true);
     }
 
     public static void sendCutsceneToPlayer(ServerPlayer player, ResourceLocation cutsceneId) {
