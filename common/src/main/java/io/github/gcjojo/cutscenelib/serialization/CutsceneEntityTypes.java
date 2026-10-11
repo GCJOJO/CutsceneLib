@@ -6,9 +6,7 @@ import io.github.gcjojo.cutscenelib.CutsceneLib;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 // Claude Slop
 public class CutsceneEntityTypes {
@@ -30,4 +28,7 @@ public class CutsceneEntityTypes {
                     .orElseGet(() -> DataResult.error(() -> "Unknown entity type : " + id)),
             type -> DataResult.success(type.id()));
 
+    public static Collection<CutsceneEntityType<?>> all(){
+        return Collections.unmodifiableCollection(REGISTRY.values());
+    }
 }

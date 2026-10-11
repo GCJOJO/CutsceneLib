@@ -21,7 +21,7 @@ public class Cutscene {
     public record AnchorPoint(Vec3 anchorPos, Vector3f rotation) {
         public static final AnchorPoint ORIGIN = new AnchorPoint(Vec3.ZERO, new Vector3f());
 
-        private Quaternionf quat() {
+        public Quaternionf quat() {
             return CameraMath.toQuat(rotation).mul(new Quaternionf().rotationY((float) -Math.PI));
         }
 
@@ -30,8 +30,21 @@ public class Cutscene {
             return new Vec3(anchorPos.x + v.x, anchorPos.y + v.y, anchorPos.z + v.z);
         }
 
-        public Vector3f toWorld(Vector3f local) {
+        public Vector3f toWorldRot(Vector3f local) {
             return CameraMath.toRot(quat().mul(CameraMath.toQuat(local)));
+        }
+
+        public Vec3 toLocal(Vec3 world) {
+            Vector3f v = quat().conjugate().transform(
+                    (float) (world.x - anchorPos.x),
+                    (float) (world.y - anchorPos.y),
+                    (float) (world.z - anchorPos.z),
+                    new Vector3f());
+            return new Vec3(v.x, v.y, v.z);
+        }
+
+        public Vector3f toLocalRot(Quaternionf world) {
+            return CameraMath.toRot(quat().conjugate().mul(world));
         }
     }
 

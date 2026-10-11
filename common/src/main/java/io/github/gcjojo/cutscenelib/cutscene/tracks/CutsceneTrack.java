@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gcjojo.liblib.tween.Easing;
-import io.github.gcjojo.liblib.tween.EasingCodec;
+import io.github.gcjojo.liblib.tween.Easings;
 import io.github.gcjojo.cutscenelib.serialization.TrackType;
 import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
 
@@ -40,6 +40,15 @@ public class CutsceneTrack<T> {
     }
 
     // Claude Slop
+    public boolean moveKeyframe(float from, float to) {
+        if(from == to || keyframes.containsKey(to)) return false;
+        Keyframe<T> keyframe = keyframes.remove(from);
+        if(keyframe == null) return false;
+        keyframes.put(to, keyframe);
+        return true;
+    }
+
+    // Claude Slop
     public T sample(float frame) {
         if(keyframes.isEmpty())
             return null;
@@ -62,7 +71,7 @@ public class CutsceneTrack<T> {
     private static <T> MapCodec<CutsceneTrack<T>> codecFor(TrackType<T> type) {
         Codec<Entry<T>> entryCodec = RecordCodecBuilder.create(i -> i.group(
                 Codec.FLOAT.fieldOf("frame").forGetter(Entry::frame),
-                EasingCodec.CODEC.optionalFieldOf("easing", Easing.LINEAR).forGetter(Entry::easing),
+                Easings.CODEC.optionalFieldOf("easing", Easing.LINEAR).forGetter(Entry::easing),
                 type.codec().fieldOf("data").forGetter(Entry::data)
         ).apply(i, Entry::new));
 

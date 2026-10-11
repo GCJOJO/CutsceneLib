@@ -4,11 +4,9 @@ import com.mojang.serialization.MapCodec;
 import io.github.gcjojo.cutscenelib.CutsceneLib;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneManager;
-import io.github.gcjojo.cutscenelib.serialization.TrackType;
 import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
 import io.github.gcjojo.liblib.client.ClientCameraManager;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityType;
-import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityTypes;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.resources.ResourceLocation;
@@ -35,13 +33,13 @@ public class CutsceneCamera extends CutsceneEntity {
     public static final MapCodec<CutsceneCamera> CODEC = tracksOnlyCodec(CutsceneCamera::new);
 
     public static final CutsceneEntityType<CutsceneCamera> TYPE =
-            new CutsceneEntityType<>(ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "camera"), CODEC);
+            new CutsceneEntityType<>(ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "camera"), CODEC, CutsceneCamera::new);
 
     public void updateCamera(){
         Cutscene.AnchorPoint anchor = CutsceneManager.currentCutscene.getAnchor();
 
         ClientCameraManager.setPosition(anchor.toWorld(position));
-        ClientCameraManager.setRotation(anchor.toWorld(rotation));
+        ClientCameraManager.setRotation(anchor.toWorldRot(rotation));
         ClientCameraManager.setFov(fov);
     }
 

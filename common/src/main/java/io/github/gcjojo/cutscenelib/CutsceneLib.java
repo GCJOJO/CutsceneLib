@@ -2,25 +2,36 @@ package io.github.gcjojo.cutscenelib;
 
 import com.mojang.logging.LogUtils;
 import dev.architectury.event.EventResult;
+import dev.architectury.event.events.client.ClientLifecycleEvent;
+import dev.architectury.event.events.client.ClientTickEvent;
 import dev.architectury.event.events.common.BlockEvent;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.registry.ReloadListenerRegistry;
+import dev.architectury.registry.client.keymappings.KeyMappingRegistry;
+import io.github.gcjojo.cutscenelib.client.editor.CutsceneEditor;
+import io.github.gcjojo.cutscenelib.client.editor.CutsceneEditorScreen;
+import io.github.gcjojo.cutscenelib.client.editor.ImGuiLayer;
 import io.github.gcjojo.cutscenelib.command.CutsceneCommand;
+import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneLoader;
+import io.github.gcjojo.cutscenelib.cutscene.CutsceneManager;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneCamera;
 import io.github.gcjojo.cutscenelib.network.CutsceneNetwork;
 import io.github.gcjojo.cutscenelib.network.payloads.StartCutscenePayload;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityTypes;
 import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
+import io.github.gcjojo.liblib.LibLib;
 import io.github.gcjojo.liblib.commands.CameraCommand;
 import io.github.gcjojo.liblib.commands.FadeCommand;
 import io.github.gcjojo.liblib.commands.HideGUICommand;
 import io.github.gcjojo.liblib.commands.LockInputCommand;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.annotations.AnnotationParser;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
 public final class CutsceneLib {
@@ -32,8 +43,23 @@ public final class CutsceneLib {
         return LOGGER;
     }
 
+    public static final KeyMapping OPEN_EDITOR = new KeyMapping(
+            String.format("key.%s.open_editor", CutsceneLib.MOD_ID),
+            GLFW.GLFW_KEY_F7,
+            String.format("key.categories.%s", CutsceneLib.MOD_ID)
+    );
+
     public static void init() {
         CutsceneNetwork.registerPackets();
+
+        KeyMappingRegistry.register(OPEN_EDITOR);
+
+        ClientTickEvent.CLIENT_POST.register(minecraft -> {
+            while(OPEN_EDITOR.consumeClick()) {
+                Cutscene working = new Cutscene();
+                minecraft.setScreen(new CutsceneEditorScreen(new CutsceneEditor(ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "new_cutscene"), working)));
+            }
+        });
 
         CutsceneEntityTypes.register(CutsceneCamera.TYPE);
         TrackTypes.register(TrackTypes.POSITION);
@@ -59,5 +85,9 @@ public final class CutsceneLib {
 
     public static void initClient() {
         CutsceneNetwork.registerClientListeners();
+
+        ClientLifecycleEvent.CLIENT_STOPPING.register((client) -> {
+            ImGuiLayer.shutdown();
+        });
     }
 }

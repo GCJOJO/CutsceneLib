@@ -3,10 +3,12 @@ package io.github.gcjojo.cutscenelib.cutscene.entities;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import io.github.gcjojo.cutscenelib.CutsceneLib;
+import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityType;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityTypes;
 import io.github.gcjojo.cutscenelib.serialization.TrackType;
+import io.github.gcjojo.liblib.tween.Easing;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -30,8 +32,19 @@ public abstract class CutsceneEntity {
     public abstract void deactivate();
 
 
+    public void addTrack(String name) {
+        Binding<?> b = bindings.get(name);
+        if(b != null && !tracks.containsKey(name)) tracks.put(name, newTrack(b));
+    }
+
     public void addTrack(String trackName, CutsceneTrack<?> track) {
         tracks.put(trackName, track);
+    }
+
+    private <T> CutsceneTrack<T> newTrack(Binding<T> b) {
+        CutsceneTrack<T> t = new CutsceneTrack<>(b.type());
+        t.addKeyframe(0, Easing.LINEAR, b.type().copy(b.getter().get()));
+        return t;
     }
 
     public void apply(float currentFrame) {
@@ -63,10 +76,19 @@ public abstract class CutsceneEntity {
         return out;
     }
 
+    public Map<String, TrackType<?>> availableTracks() {
+        Map<String, TrackType<?>> out = new LinkedHashMap<>();
+        bindings.forEach((name, b) -> out.put(name, b.type()));
+        return out;
+    }
+
     // Fin Claude Slop
+
+    public Map<String, CutsceneTrack<?>> tracks() { return tracks; }
 
     public abstract CutsceneEntityType<?> type();
 
+    // Claude Slop
     protected static <E extends CutsceneEntity> MapCodec<E> tracksOnlyCodec(Supplier<E> factory) {
         return Codec.unboundedMap(Codec.STRING, CutsceneTrack.CODEC)
                 .optionalFieldOf("tracks", Map.of())
