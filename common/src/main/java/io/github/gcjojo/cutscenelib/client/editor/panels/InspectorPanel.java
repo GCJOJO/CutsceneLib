@@ -1,6 +1,8 @@
 package io.github.gcjojo.cutscenelib.client.editor.panels;
 
 import imgui.ImGui;
+import imgui.type.ImBoolean;
+import io.github.gcjojo.cutscenelib.CutsceneLib;
 import io.github.gcjojo.cutscenelib.client.editor.CutsceneEditor;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
@@ -73,6 +75,11 @@ public class InspectorPanel {
         if (v instanceof Float f) {
             float[] a = {f};
             return ImGui.dragFloat(label, a, 0.1f) ? (Object) a[0] : null;
+        }
+        if(v instanceof Boolean b) {
+            ImBoolean state = new ImBoolean(b);
+            if (ImGui.checkbox(label, state)) CutsceneLib.getLogger().info("checkbox {} : {} -> {}", label, b, state.get());
+            return state.get() != b ? (Object) state.get() : null;
         }
         ImGui.textDisabled(label + " : Uneditable type");
         return null;

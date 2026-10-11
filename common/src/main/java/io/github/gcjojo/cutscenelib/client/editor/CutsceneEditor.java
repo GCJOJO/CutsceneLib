@@ -6,6 +6,7 @@ import imgui.extension.imguizmo.flag.Operation;
 import io.github.gcjojo.cutscenelib.client.editor.panels.CutsceneFileDialogue;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneFiles;
+import io.github.gcjojo.cutscenelib.cutscene.CutsceneTime;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneCamera;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
@@ -28,7 +29,6 @@ import java.util.Objects;
 
 // Claude Slop
 public class CutsceneEditor {
-    public static final float FPS = 20f;
 
     public final ResourceLocation id;
     public final Cutscene cutscene;
@@ -107,7 +107,7 @@ public class CutsceneEditor {
     public void advance(float dt) {
         if(!playing) return;
 
-        frame += dt * FPS;
+        frame += CutsceneTime.framesFor(dt);
         float len = length();
         if(frame >= len)
         {

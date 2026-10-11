@@ -37,7 +37,7 @@ public final class CutsceneLibNeoForge {
         public static class ClientEventHandler {
             @SubscribeEvent
             public void onRenderFrame(RenderFrameEvent.Pre event) {
-                CutsceneManager.update(event.getPartialTick().getGameTimeDeltaPartialTick(true));
+                CutsceneManager.update(event.getPartialTick().getGameTimeDeltaTicks());
             }
         }
     }

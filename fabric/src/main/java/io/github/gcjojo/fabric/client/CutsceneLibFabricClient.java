@@ -11,7 +11,7 @@ public final class CutsceneLibFabricClient implements ClientModInitializer {
         CutsceneLib.initClient();
 
         WorldRenderEvents.START.register((context) -> {
-            CutsceneManager.update(context.tickCounter().getGameTimeDeltaPartialTick(true));
+            CutsceneManager.update(context.tickCounter().getGameTimeDeltaTicks());
         });
     }
 }

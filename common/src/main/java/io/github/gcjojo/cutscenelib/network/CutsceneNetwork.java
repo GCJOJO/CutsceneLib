@@ -3,22 +3,30 @@ package io.github.gcjojo.cutscenelib.network;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.platform.Platform;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneManager;
-import io.github.gcjojo.cutscenelib.network.payloads.StartCutscenePayload;
+import io.github.gcjojo.cutscenelib.network.payloads.PlayCutscenePayload;
+import io.github.gcjojo.cutscenelib.network.payloads.PlayerCutsceneIdsPayload;
 import net.fabricmc.api.EnvType;
+
+import java.util.UUID;
 
 public class CutsceneNetwork {
 
     public static void registerPackets() {
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S, PlayerCutsceneIdsPayload.TYPE, PlayerCutsceneIdsPayload.STREAM_CODEC, (payload, context) -> {
+            context.queue(() -> {
+                UUID playerId = context.getPlayer().getUUID();
+                CutsceneManager.cutsceneIdsByPlayers.put(playerId, payload.cutsceneIds());
+            });
+        });
+
         if (Platform.getEnv() == EnvType.CLIENT) return;
 
-        NetworkManager.registerS2CPayloadType(StartCutscenePayload.TYPE, StartCutscenePayload.STREAM_CODEC);
+        NetworkManager.registerS2CPayloadType(PlayCutscenePayload.TYPE, PlayCutscenePayload.STREAM_CODEC);
     }
 
     public static void registerClientListeners() {
-        NetworkManager.registerReceiver(NetworkManager.Side.S2C, StartCutscenePayload.TYPE, StartCutscenePayload.STREAM_CODEC, (payload, context) -> {
-            var cutscenes = CutsceneManager.getCutscenes();
-            var cutsceneArr = cutscenes.keySet().stream().toList();
-            context.queue(() -> CutsceneManager.playCutscene(cutsceneArr.getFirst()));
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, PlayCutscenePayload.TYPE, PlayCutscenePayload.STREAM_CODEC, (payload, context) -> {
+            context.queue(() -> CutsceneManager.playCutscene(payload.cutsceneId()));
         });
     }
 

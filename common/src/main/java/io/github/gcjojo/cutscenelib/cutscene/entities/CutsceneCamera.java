@@ -23,11 +23,15 @@ public class CutsceneCamera extends CutsceneEntity {
     @Getter
     @Setter
     public double fov = 70f;
+    @Getter
+    @Setter
+    public boolean active = true;
 
     public CutsceneCamera() {
         bind("pos", TrackTypes.POSITION, this::getPosition, this::setPosition);
         bind("rot", TrackTypes.ROTATION, this::getRotation, this::setRotation);
         bind("fov", TrackTypes.FOV, this::getFov, this::setFov);
+        bind("active", TrackTypes.ACTIVE, this::isActive, this::setActive);
     }
 
     public static final MapCodec<CutsceneCamera> CODEC = tracksOnlyCodec(CutsceneCamera::new);
@@ -37,6 +41,7 @@ public class CutsceneCamera extends CutsceneEntity {
 
     public void updateCamera(){
         Cutscene.AnchorPoint anchor = CutsceneManager.currentCutscene.getAnchor();
+        if(!isActive()) return;
 
         ClientCameraManager.setPosition(anchor.toWorld(position));
         ClientCameraManager.setRotation(anchor.toWorldRot(rotation));

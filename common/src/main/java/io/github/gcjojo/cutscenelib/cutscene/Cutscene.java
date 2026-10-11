@@ -3,7 +3,9 @@ package io.github.gcjojo.cutscenelib.cutscene;
 import com.google.gson.*;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
+import io.github.gcjojo.cutscenelib.CutsceneLib;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
+import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
 import io.github.gcjojo.liblib.math.CameraMath;
 import lombok.Getter;
 import lombok.Setter;
@@ -100,9 +102,23 @@ public class Cutscene {
 
     // Fin Claude Slop
 
-    public void updateCutscene(float deltaTicks) {
-        currentFrame += deltaTicks;
+    public void updateCutscene(float deltaTime) {
+        currentFrame += deltaTime * (CutsceneTime.FPS * 0.05f); // 1 / 20
         entities.forEach(entity -> entity.apply(currentFrame));
+    }
+
+    public float length() {
+        float max = 0;
+        for(CutsceneEntity e : entities()){
+            for(CutsceneTrack<?> track : e.tracks().values()){
+                if(!track.keyframes().isEmpty()) max = Math.max(max, track.keyframes().lastKey());
+            }
+        }
+        return max;
+    }
+
+    public boolean hasFinished() {
+        return currentFrame >= length();
     }
 
     public void addEntity(CutsceneEntity newEntity) {
@@ -112,4 +128,5 @@ public class Cutscene {
     public void activate() {
         entities.forEach(CutsceneEntity::activate);
     }
+    public void deactivate() { entities.forEach(CutsceneEntity::deactivate); }
 }

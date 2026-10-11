@@ -8,6 +8,7 @@ import dev.architectury.event.events.common.BlockEvent;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.registry.ReloadListenerRegistry;
 import dev.architectury.registry.client.keymappings.KeyMappingRegistry;
+import io.github.gcjojo.cutscenelib.api.CutsceneLibAPIImpl;
 import io.github.gcjojo.cutscenelib.client.editor.CutsceneEditor;
 import io.github.gcjojo.cutscenelib.client.editor.CutsceneEditorScreen;
 import io.github.gcjojo.cutscenelib.client.editor.ImGuiLayer;
@@ -17,19 +18,14 @@ import io.github.gcjojo.cutscenelib.cutscene.CutsceneLoader;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneManager;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneCamera;
 import io.github.gcjojo.cutscenelib.network.CutsceneNetwork;
-import io.github.gcjojo.cutscenelib.network.payloads.StartCutscenePayload;
+import io.github.gcjojo.cutscenelib.network.payloads.PlayCutscenePayload;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityTypes;
 import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
 import io.github.gcjojo.liblib.LibLib;
-import io.github.gcjojo.liblib.commands.CameraCommand;
-import io.github.gcjojo.liblib.commands.FadeCommand;
-import io.github.gcjojo.liblib.commands.HideGUICommand;
-import io.github.gcjojo.liblib.commands.LockInputCommand;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
-import org.checkerframework.checker.units.qual.C;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.annotations.AnnotationParser;
 import org.lwjgl.glfw.GLFW;
@@ -53,6 +49,28 @@ public final class CutsceneLib {
     public static void init() {
         CutsceneNetwork.registerPackets();
 
+        CutsceneEntityTypes.register(CutsceneCamera.TYPE);
+        TrackTypes.register(TrackTypes.POSITION);
+        TrackTypes.register(TrackTypes.ROTATION);
+        TrackTypes.register(TrackTypes.FOV);
+        TrackTypes.register(TrackTypes.VISIBLE);
+
+        ReloadListenerRegistry.register(
+                PackType.CLIENT_RESOURCES,
+                new CutsceneLoader(),
+                ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "cutscenes"));
+
+        LibLib.setCutsceneLibAPI(new CutsceneLibAPIImpl());
+    }
+
+    public static void registerCommands(CommandManager<CommandSourceStack> commandManager) {
+        AnnotationParser<CommandSourceStack> annotationParser = new AnnotationParser<>(commandManager, CommandSourceStack.class);
+        annotationParser.parse(new CutsceneCommand());
+    }
+
+    public static void initClient() {
+        CutsceneNetwork.registerClientListeners();
+
         KeyMappingRegistry.register(OPEN_EDITOR);
 
         ClientTickEvent.CLIENT_POST.register(minecraft -> {
@@ -69,31 +87,6 @@ public final class CutsceneLib {
                 minecraft.setScreen(new CutsceneEditorScreen(new CutsceneEditor(working.getId(), working)));
             }
         });
-
-        CutsceneEntityTypes.register(CutsceneCamera.TYPE);
-        TrackTypes.register(TrackTypes.POSITION);
-        TrackTypes.register(TrackTypes.ROTATION);
-        TrackTypes.register(TrackTypes.FOV);
-        TrackTypes.register(TrackTypes.VISIBLE);
-
-        BlockEvent.BREAK.register((level, pos, state, player, xp) -> {
-            NetworkManager.sendToPlayer(player, new StartCutscenePayload());
-            return EventResult.pass();
-        });
-
-        ReloadListenerRegistry.register(
-                PackType.CLIENT_RESOURCES,
-                new CutsceneLoader(),
-                ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "cutscenes"));
-    }
-
-    public static void registerCommands(CommandManager<CommandSourceStack> commandManager) {
-        AnnotationParser<CommandSourceStack> annotationParser = new AnnotationParser<>(commandManager, CommandSourceStack.class);
-        annotationParser.parse(new CutsceneCommand());
-    }
-
-    public static void initClient() {
-        CutsceneNetwork.registerClientListeners();
 
         ClientLifecycleEvent.CLIENT_STOPPING.register((client) -> {
             ImGuiLayer.shutdown();

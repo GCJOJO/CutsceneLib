@@ -3,6 +3,7 @@ package io.github.gcjojo.cutscenelib.serialization;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import io.github.gcjojo.cutscenelib.CutsceneLib;
+import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.liblib.tween.Interpolator;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
@@ -44,6 +45,12 @@ public class TrackTypes {
             ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "fov"),
             Codec.DOUBLE,
             Interpolator.DOUBLE
+    ));
+
+    public static final TrackType<Boolean> ACTIVE = register(new TrackType<>(
+            ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "active"),
+            Codec.BOOL,
+            Interpolator.BOOL
     ));
 
     public static final TrackType<Boolean> VISIBLE = register(new TrackType<>(
