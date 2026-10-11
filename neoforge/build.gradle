@@ -59,6 +59,12 @@ dependencies {
     runtimeOnly "io.github.spair:imgui-java-natives-linux:$imgui"
     runtimeOnly "io.github.spair:imgui-java-natives-macos:$imgui"
 
+    forgeRuntimeLibrary "io.github.spair:imgui-java-binding:$imgui"
+    forgeRuntimeLibrary("io.github.spair:imgui-java-lwjgl3:$imgui") { transitive = false }
+    forgeRuntimeLibrary "io.github.spair:imgui-java-natives-windows:$imgui"
+    forgeRuntimeLibrary "io.github.spair:imgui-java-natives-linux:$imgui"
+    forgeRuntimeLibrary "io.github.spair:imgui-java-natives-macos:$imgui"
+
     shadowBundle "io.github.spair:imgui-java-binding:$imgui"
     shadowBundle("io.github.spair:imgui-java-lwjgl3:$imgui") { transitive = false }
     shadowBundle "io.github.spair:imgui-java-natives-windows:$imgui"

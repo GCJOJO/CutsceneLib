@@ -31,7 +31,7 @@ public final class CutsceneLibNeoForge {
     public static class CutsceneLibClientNeoForge {
         public CutsceneLibClientNeoForge() {
             CutsceneLib.initClient();
-            NeoForge.EVENT_BUS.register(new LibLibNeoForge.ClientEventHandler());
+            NeoForge.EVENT_BUS.register(new ClientEventHandler());
         }
 
         public static class ClientEventHandler {
