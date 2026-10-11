@@ -2,6 +2,7 @@ package io.github.gcjojo.cutscenelib.client.editor;
 
 import imgui.ImGui;
 import imgui.flag.ImGuiKey;
+import io.github.gcjojo.cutscenelib.client.KeyLayoutHelper;
 import io.github.gcjojo.cutscenelib.client.editor.panels.*;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneFiles;
@@ -88,9 +89,14 @@ public class CutsceneEditorScreen extends Screen {
         if(ImGui.beginMenu("Files")) {
             if(ImGui.menuItem("New Cutscene", "Ctrl+N")) newPrompt.open("minecraft:");
             if(ImGui.menuItem("Open", "Ctrl+O")) fileDialogue.open(CutsceneFileDialogue.Mode.OPEN, editor.id);
-            if(ImGui.menuItem("Save", "Ctrl+Alt+S")) saveOrAsk();
-            if(ImGui.menuItem("Save As", "Ctrl+S")) fileDialogue.open(CutsceneFileDialogue.Mode.SAVE_AS, editor.id);
+            if(ImGui.menuItem("Save", "Ctrl+S")) saveOrAsk();
+            if(ImGui.menuItem("Save As", "Ctrl+Alt+S")) fileDialogue.open(CutsceneFileDialogue.Mode.SAVE_AS, editor.id);
             if(ImGui.menuItem("Close", "F7")) onClose();
+            ImGui.endMenu();
+        }
+        if(ImGui.beginMenu("Edit")) {
+            if(ImGui.menuItem("Undo", "Ctrl+Z")) editor.undo();
+            if(ImGui.menuItem("Redo", "Ctrl+Y")) editor.redo();
             ImGui.endMenu();
         }
         ImGui.endMainMenuBar();
@@ -98,14 +104,22 @@ public class CutsceneEditorScreen extends Screen {
 
     private void shortcuts() {
         if(ImGui.getIO().getWantTextInput()) return;
-        if(ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.N)) newPrompt.open("minecraft:");
-        if(ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.O)) fileDialogue.open(CutsceneFileDialogue.Mode.OPEN, editor.id);
-        if(ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.S)) saveOrAsk();
-        if(ImGui.getIO().getKeyCtrl() && ImGui.getIO().getKeyAlt() && ImGui.isKeyPressed(ImGuiKey.S)) fileDialogue.open(CutsceneFileDialogue.Mode.SAVE_AS, editor.id);
+
+        boolean control = ImGui.getIO().getKeyCtrl() || ImGui.getIO().getKeySuper();
+        boolean shift = ImGui.getIO().getKeyShift();
+        boolean alt = ImGui.getIO().getKeyAlt();
+
+        if(control && KeyLayoutHelper.pressed('n')) newPrompt.open("minecraft:");
+        if(control && KeyLayoutHelper.pressed('o')) fileDialogue.open(CutsceneFileDialogue.Mode.OPEN, editor.id);
+        if(control && KeyLayoutHelper.pressed('s')) saveOrAsk();
+        if(control && alt && KeyLayoutHelper.pressed('s')) fileDialogue.open(CutsceneFileDialogue.Mode.SAVE_AS, editor.id);
         if(ImGui.isKeyPressed(ImGuiKey.F7)) onClose();
 
         if (ImGui.isKeyPressed(ImGuiKey.Space)) editor.togglePlay();
         if (ImGui.isKeyPressed(ImGuiKey.Delete)) editor.deleteSelectedKey();
+
+        if(control && KeyLayoutHelper.pressed('z')) editor.undo();
+        if(control && KeyLayoutHelper.pressed('y')) editor.redo();
     }
 
     private void saveOrAsk() {
@@ -117,6 +131,7 @@ public class CutsceneEditorScreen extends Screen {
         try {
             Minecraft mc = Minecraft.getInstance();
             editor.save();
+            editor.history.markSaved();
             if (mc.player != null)
                 mc.player.displayClientMessage(Component.literal("Cutscene saved to file : " + CutsceneFiles.path(fileDialogue.root(), editor.id) + ".json"), false);
         } catch (IOException e) {

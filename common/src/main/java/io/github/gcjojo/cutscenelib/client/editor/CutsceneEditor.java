@@ -33,6 +33,7 @@ public class CutsceneEditor {
     public final ResourceLocation id;
     public final Cutscene cutscene;
     public Path file = null;
+    public final EditorHistory history = new EditorHistory();
 
     public float frame;
     public boolean playing, loop, showFrustums = true, previewCamera;
@@ -127,6 +128,21 @@ public class CutsceneEditor {
         }
     }
 
+    public void undo() { if(history.undo()) fixSelection(); }
+    public void redo() { if(history.redo()) fixSelection(); }
+
+    public void fixSelection() {
+        if(selectedEntity >= cutscene.entities().size()) selectedEntity = -1;
+        CutsceneEntity e = entity();
+        if(e == null || selectedTrack == null || e.tracks.containsKey(selectedTrack)) {
+            selectedTrack = null;
+            selectedKey = Float.NaN;
+            return;
+        }
+        if(!Float.isNaN(selectedKey) && !track().keyframes().containsKey(selectedKey))
+            selectedKey = Float.NaN;
+    }
+
     public Vec3 toWorldPos(CutsceneEntity e, float f) {
         CutsceneTrack<?> t = e.tracks.get("pos");
         if(t == null || t.type() != TrackTypes.POSITION) return null;
@@ -164,42 +180,55 @@ public class CutsceneEditor {
     @SuppressWarnings("unchecked")
     public <T> void setKey(CutsceneTrack<T> track, float f, Object data) {
         var old = track.keyframes().get(f);
-        track.addKeyframe(f, old != null ? old.easing() : Easing.LINEAR, (T) data);
+        var next = new CutsceneTrack.Keyframe<>(old != null ? old.easing() : Easing.LINEAR, (T) data);
+        history.execute(EditorHistory.keyframe(track, f, next));
     }
 
     public <T> void addKeyAt(CutsceneTrack<T> track, float f) {
         T v = track.sample(f);
         if(v == null || track.keyframes().containsKey(f)) return;
-        track.addKeyframe(f, Easing.LINEAR, track.type().copy(v));
+        history.execute(EditorHistory.keyframe(track, f, new CutsceneTrack.Keyframe<>(Easing.LINEAR, track.type().copy(v))));
         selectedKey = f;
     }
 
     public <T> void setEasing(CutsceneTrack<T> track, float f, Easing easing) {
         var keyframe = track.keyframes().get(f);
-        if (keyframe != null) track.addKeyframe(f, easing, keyframe.data());
+        if (keyframe != null) history.execute(EditorHistory.keyframe(track, f, new CutsceneTrack.Keyframe<>(easing, keyframe.data())));
     }
 
     public void moveSelectedKey(float to) {
         CutsceneTrack<?> t = track();
-        if(t != null && t.moveKeyframe(selectedKey, to)) selectedKey = to;
+        if(t != null && history.execute(EditorHistory.move(t, selectedKey, to))) selectedKey = to;
     }
 
     public void deleteSelectedKey() {
         CutsceneTrack<?> t = track();
         if(t == null || Float.isNaN(selectedKey)) return;
-        t.removeKeyframe(selectedKey);
+        history.execute(deleteKey(t, selectedKey));
         selectedKey = Float.NaN;
+    }
+
+    private static <T> EditorHistory.Command deleteKey(CutsceneTrack<T> t, float f) {
+        return EditorHistory.keyframe(t, f, null);
+    }
+
+    public void addTrack(CutsceneEntity e, String name) {
+        CutsceneTrack<?> t = e.createTrack(name);
+        if(t == null) return;
+        history.execute(EditorHistory.track(e, name, t));
+        select(selectedEntity, name, 0f);
     }
 
     public void deleteSelectedTrack() {
         CutsceneEntity e = entity();
-        if(e != null && selectedTrack != null) e.tracks.remove(selectedTrack);
+        if(e != null && selectedTrack != null) history.execute(EditorHistory.track(e, selectedTrack, null));
         selectedTrack = null;
         selectedKey = Float.NaN;
     }
 
     public void addEntity(CutsceneEntityType<?> type) {
-        cutscene.entities().add(type.factory().get());
+        var list = cutscene.entities();
+        history.execute(EditorHistory.entity(list, list.size(), type.factory().get(), true));
         select(cutscene.entities().size() - 1, null, Float.NaN);
     }
 

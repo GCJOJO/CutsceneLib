@@ -41,6 +41,11 @@ public abstract class CutsceneEntity {
         tracks.put(trackName, track);
     }
 
+    public CutsceneTrack<?> createTrack(String name) {
+        Binding<?> b = bindings.get(name);
+        return b == null || tracks.containsKey(name) ? null : newTrack(b);
+    }
+
     private <T> CutsceneTrack<T> newTrack(Binding<T> b) {
         CutsceneTrack<T> t = new CutsceneTrack<>(b.type());
         t.addKeyframe(0, Easing.LINEAR, b.type().copy(b.getter().get()));

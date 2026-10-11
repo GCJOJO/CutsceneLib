@@ -69,7 +69,7 @@ public class TimelinePanel {
                     if (e.tracks.containsKey(en.getKey())) continue;
                     any = true;
                     if (ImGui.menuItem(en.getKey() + "   " + en.getValue().id())) {
-                        e.addTrack(en.getKey());
+                        ed.addTrack(e, en.getKey());
                         ed.select(ed.selectedEntity, en.getKey(), 0f);
                     }
                 }
