@@ -229,7 +229,11 @@ public class CutsceneEditor {
     public void addEntity(CutsceneEntityType<?> type) {
         var list = cutscene.entities();
         history.execute(EditorHistory.entity(list, list.size(), type.factory().get(), true));
-        select(cutscene.entities().size() - 1, null, Float.NaN);
+        int newEntityId = cutscene.entities().size() - 1;
+        select(newEntityId, null, Float.NaN);
+        CutsceneEntity entity = entity();
+        if(entity != null)
+            entity.activate();
     }
 
     public void save() throws IOException {

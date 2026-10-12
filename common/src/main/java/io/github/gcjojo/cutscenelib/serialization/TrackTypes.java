@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import io.github.gcjojo.cutscenelib.CutsceneLib;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.liblib.tween.Interpolator;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.phys.Vec3;
@@ -41,6 +42,12 @@ public class TrackTypes {
             Interpolator.VECTOR3F
     ));
 
+    public static final TrackType<Float> HEAD_ROTATION = register(new TrackType<>(
+            ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "head_rotation"),
+            Codec.FLOAT,
+            Interpolator.FLOAT
+    ));
+
     public static final TrackType<Double> FOV = register(new TrackType<>(
             ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "fov"),
             Codec.DOUBLE,
@@ -57,5 +64,17 @@ public class TrackTypes {
             ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "visible"),
             Codec.BOOL,
             Interpolator.BOOL
+    ));
+
+    public static final TrackType<String> MOB_ID = register(new TrackType<>(
+            ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "mob_id"),
+            Codec.STRING,
+            Interpolator.constant()
+    ));
+
+    public static final TrackType<CompoundTag> NBT = register(new TrackType<>(
+            ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "nbt"),
+            CompoundTag.CODEC,
+            Interpolator.constant()
     ));
 }

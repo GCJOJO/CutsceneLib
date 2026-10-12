@@ -64,7 +64,7 @@ public class CutsceneTrack<T> {
         float t = (frame - prev.getKey()) / span;
 
         float progress = prev.getValue().easing().apply(t);
-        return type.interpolator().lerp(prev.getValue().data(), next.getValue().data(), progress);
+        return type.interpolator().interpolate(prev.getValue().data(), next.getValue().data(), progress);
     }
 
     // Claude L Slop

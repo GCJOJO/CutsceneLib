@@ -17,9 +17,11 @@ import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneLoader;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneManager;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneCamera;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneMob;
 import io.github.gcjojo.cutscenelib.network.CutsceneNetwork;
 import io.github.gcjojo.cutscenelib.network.payloads.PlayCutscenePayload;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityTypes;
+import io.github.gcjojo.cutscenelib.serialization.TrackType;
 import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
 import io.github.gcjojo.liblib.LibLib;
 import net.minecraft.client.KeyMapping;
@@ -50,10 +52,15 @@ public final class CutsceneLib {
         CutsceneNetwork.registerPackets();
 
         CutsceneEntityTypes.register(CutsceneCamera.TYPE);
+        CutsceneEntityTypes.register(CutsceneMob.TYPE);
         TrackTypes.register(TrackTypes.POSITION);
         TrackTypes.register(TrackTypes.ROTATION);
+        TrackTypes.register(TrackTypes.HEAD_ROTATION);
         TrackTypes.register(TrackTypes.FOV);
         TrackTypes.register(TrackTypes.VISIBLE);
+        TrackTypes.register(TrackTypes.ACTIVE);
+        TrackTypes.register(TrackTypes.MOB_ID);
+        TrackTypes.register(TrackTypes.NBT);
 
         ReloadListenerRegistry.register(
                 PackType.CLIENT_RESOURCES,

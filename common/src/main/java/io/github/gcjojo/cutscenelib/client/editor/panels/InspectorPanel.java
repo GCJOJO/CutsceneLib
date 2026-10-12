@@ -2,6 +2,7 @@ package io.github.gcjojo.cutscenelib.client.editor.panels;
 
 import imgui.ImGui;
 import imgui.type.ImBoolean;
+import imgui.type.ImString;
 import io.github.gcjojo.cutscenelib.CutsceneLib;
 import io.github.gcjojo.cutscenelib.client.editor.CutsceneEditor;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
@@ -9,11 +10,16 @@ import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
 import io.github.gcjojo.liblib.tween.Easing;
 import io.github.gcjojo.liblib.tween.Easings;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+import org.checkerframework.checker.units.qual.N;
 import org.joml.Vector3f;
 
 // Claude Slop
 public class InspectorPanel {
+
+    static NbtEditor nbtEditor = new NbtEditor();
 
     public void render(CutsceneEditor ed) {
         ImGui.begin("Inspector");
@@ -80,6 +86,17 @@ public class InspectorPanel {
             ImBoolean state = new ImBoolean(b);
             if (ImGui.checkbox(label, state)) CutsceneLib.getLogger().info("checkbox {} : {} -> {}", label, b, state.get());
             return state.get() != b ? (Object) state.get() : null;
+        }
+        if(v instanceof String str) {
+            ImString buf = new ImString(str, 128);
+            if(ImGui.inputText(label, buf)) {
+                return buf.get();
+            }
+            return null;
+        }
+        if(v instanceof CompoundTag tag) {
+            var out = nbtEditor.edit(label, tag);
+            return out != tag ? out : null;
         }
         ImGui.textDisabled(label + " : Uneditable type");
         return null;

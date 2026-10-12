@@ -54,7 +54,7 @@ public class CutsceneEditorScreen extends Screen {
         viewport.capture();
 
         long now = System.nanoTime();
-        float dt = (now - last) / 1e9f; // Maybe do multiplication by the inverse instead
+        float dt = (now - last) * 1e-9f; // Maybe do multiplication by the inverse instead
         last = now;
         editor.advance(dt);
         editor.applyPreview();
@@ -64,21 +64,30 @@ public class CutsceneEditorScreen extends Screen {
             newPrompt.render(
                     id -> CutsceneManager.getCutscenes().containsKey(id),
                     id -> {
+                        if(CutsceneManager.currentCutscene != null)
+                            CutsceneManager.currentCutscene.deactivate();
                         CutsceneManager.currentCutscene = new Cutscene(id);
                         editor = new CutsceneEditor(id, CutsceneManager.currentCutscene);
+                        CutsceneManager.currentCutscene.activate();
                     }
             );
             fileDialogue.render(
                     (cutscene, path) -> {
+                        if(CutsceneManager.currentCutscene != null)
+                            CutsceneManager.currentCutscene.deactivate();
                         CutsceneManager.currentCutscene = cutscene;
                         editor = new CutsceneEditor(cutscene.getId(), cutscene);
                         editor.file = path;
+                        CutsceneManager.currentCutscene.activate();
                     },
                     (newId, path) -> {
+                        if(CutsceneManager.currentCutscene != null)
+                            CutsceneManager.currentCutscene.deactivate();
                         CutsceneManager.currentCutscene = editor.cutscene.copyAs(newId);
                         editor = new CutsceneEditor(newId, CutsceneManager.currentCutscene);
                         editor.file = path;
                         save();
+                        CutsceneManager.currentCutscene.activate();
                     }
             );
             ImGui.dockSpaceOverViewport();
@@ -155,6 +164,7 @@ public class CutsceneEditorScreen extends Screen {
         Minecraft.getInstance().options.hideGui = hideGuiBefore;
         ClientCameraManager.setActive(false);
         viewport.close();
+        CutsceneManager.currentCutscene.deactivate();
         CutsceneManager.setEditor(false);
     }
 }
