@@ -63,15 +63,20 @@ public class CutsceneEditorScreen extends Screen {
             mainMenu();
             newPrompt.render(
                     id -> CutsceneManager.getCutscenes().containsKey(id),
-                    id -> editor = new CutsceneEditor(id, new Cutscene(id))
+                    id -> {
+                        CutsceneManager.currentCutscene = new Cutscene(id);
+                        editor = new CutsceneEditor(id, CutsceneManager.currentCutscene);
+                    }
             );
             fileDialogue.render(
                     (cutscene, path) -> {
+                        CutsceneManager.currentCutscene = cutscene;
                         editor = new CutsceneEditor(cutscene.getId(), cutscene);
                         editor.file = path;
                     },
                     (newId, path) -> {
-                        editor = new CutsceneEditor(newId, editor.cutscene.copyAs(newId));
+                        CutsceneManager.currentCutscene = editor.cutscene.copyAs(newId);
+                        editor = new CutsceneEditor(newId, CutsceneManager.currentCutscene);
                         editor.file = path;
                         save();
                     }
@@ -150,5 +155,6 @@ public class CutsceneEditorScreen extends Screen {
         Minecraft.getInstance().options.hideGui = hideGuiBefore;
         ClientCameraManager.setActive(false);
         viewport.close();
+        CutsceneManager.setEditor(false);
     }
 }

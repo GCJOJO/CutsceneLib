@@ -22,12 +22,16 @@ public class CutsceneManager {
 
     @Getter
     @Setter
+    public static boolean isEditor = false;
+
+    @Getter
+    @Setter
     public static Map<UUID, List<ResourceLocation>> cutsceneIdsByPlayers = new HashMap<>();
 
     public static Cutscene currentCutscene = null;
 
     public static void update(float deltaTime) {
-        if(currentCutscene != null) {
+        if(currentCutscene != null && !isEditor) {
             currentCutscene.updateCutscene(deltaTime);
             if(currentCutscene.hasFinished())
                 onCutsceneFinished();

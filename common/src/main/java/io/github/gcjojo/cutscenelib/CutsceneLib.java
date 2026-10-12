@@ -84,6 +84,7 @@ public final class CutsceneLib {
                     CutsceneManager.currentCutscene = new Cutscene(null);
 
                 Cutscene working = CutsceneManager.currentCutscene;
+                CutsceneManager.setEditor(true);
                 minecraft.setScreen(new CutsceneEditorScreen(new CutsceneEditor(working.getId(), working)));
             }
         });

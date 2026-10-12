@@ -36,7 +36,7 @@ public class CutsceneEditor {
     public final EditorHistory history = new EditorHistory();
 
     public float frame;
-    public boolean playing, loop, showFrustums = true, previewCamera;
+    public boolean playing, loop, showFrustums = true, previewCamera = false;
 
     public int selectedEntity = -1;
     public String selectedTrack;
