@@ -208,6 +208,12 @@ public class CutsceneEditor {
         selectedKey = Float.NaN;
     }
 
+    public void deleteEntity(CutsceneEntity entity) {
+        cutscene.entities().remove(entity);
+        fixSelection();
+        entity.deactivate();
+    }
+
     private static <T> EditorHistory.Command deleteKey(CutsceneTrack<T> t, float f) {
         return EditorHistory.keyframe(t, f, null);
     }

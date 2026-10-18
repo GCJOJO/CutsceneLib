@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import java.util.*;
@@ -50,13 +51,22 @@ public class CutsceneManager {
     }
 
     public static void playCutscene(ResourceLocation cutsceneId) {
+        playCutscene(cutsceneId, Vec3.ZERO, new Vector3f(0f));
+    }
+
+    public static void playCutscene(ResourceLocation cutsceneId, Vec3 anchorPosition) {
+        playCutscene(cutsceneId, anchorPosition, new Vector3f(0f));
+    }
+
+    public static void playCutscene(ResourceLocation cutsceneId, Vec3 anchorPosition, Vector3f anchorRotation) {
         if(!cutscenes.containsKey(cutsceneId))
             return;
 
         currentCutscene = cutscenes.get(cutsceneId).copy();
-        LocalPlayer player = Minecraft.getInstance().player;
-        if(player == null) return;
-        Cutscene.AnchorPoint anchor = new Cutscene.AnchorPoint(player.position(), new Vector3f(player.getXRot(), player.getYRot(), 0));
+        //LocalPlayer player = Minecraft.getInstance().player;
+        //if(player == null) return;
+        //Cutscene.AnchorPoint anchor = new Cutscene.AnchorPoint(player.position(), new Vector3f(player.getXRot(), player.getYRot(), 0));
+        Cutscene.AnchorPoint anchor = new Cutscene.AnchorPoint(anchorPosition, anchorRotation);
         currentCutscene.setAnchor(anchor);
         currentCutscene.activate();
 
@@ -68,11 +78,19 @@ public class CutsceneManager {
     }
 
     public static void sendCutsceneToPlayer(ServerPlayer player, ResourceLocation cutsceneId) {
-        NetworkManager.sendToPlayer(player, new PlayCutscenePayload(cutsceneId));
+        sendCutsceneToPlayer(player, cutsceneId, Vec3.ZERO, new Vector3f(0f));
     }
 
-    public static void sendCutsceneToPlayers(Collection<ServerPlayer> players, ResourceLocation cutsceneId) {
-        NetworkManager.sendToPlayers(players, new PlayCutscenePayload(cutsceneId));
+    public static void sendCutsceneToPlayer(ServerPlayer player, ResourceLocation cutsceneId, Vec3 anchorPos, Vector3f anchorRot) {
+        NetworkManager.sendToPlayer(player, new PlayCutscenePayload(cutsceneId, anchorPos, anchorRot));
+    }
+
+    public static void sendCutsceneToPlayer(Collection<ServerPlayer> players, ResourceLocation cutsceneId) {
+        sendCutsceneToPlayers(players, cutsceneId, Vec3.ZERO, new Vector3f(0f));
+    }
+
+    public static void sendCutsceneToPlayers(Collection<ServerPlayer> players, ResourceLocation cutsceneId, Vec3 anchorPos, Vector3f anchorRot) {
+        NetworkManager.sendToPlayers(players, new PlayCutscenePayload(cutsceneId, anchorPos, anchorRot));
     }
 
     public static List<ResourceLocation> getAvailableCutscenesForPlayer(UUID playerUUID) {

@@ -21,7 +21,7 @@ public class TimelinePanel {
     private static final int KEY = rgb(240, 184, 64), KEY_ENT = rgb(139, 148, 163), KEY_SEL = rgb(255, 255, 255);
     private static final int HEAD = rgb(224, 82, 77);
 
-    private float ppf = 6f; // pixels par frame (Ctrl + molette pour zoomer)
+    private float ppf = 6f; // pixels per frame (Ctrl + ScrollWheel to zoom)
     private boolean draggingKey, scrubbing;
     private float ctxFrame;
 
@@ -30,7 +30,7 @@ public class TimelinePanel {
     public void render(CutsceneEditor ed) {
         ImGui.begin("Timeline");
         toolbar(ed);
-        // NB : selon ta version d'imgui-java (1.90+), la signature de beginChild peut prendre des ChildFlags.
+
         ImGui.beginChild("##tl", 0, 0, false, ImGuiWindowFlags.HorizontalScrollbar);
         draw(ed);
         ImGui.endChild();
@@ -101,7 +101,7 @@ public class TimelinePanel {
         boolean overLanes = hover && m.x > win.x + LABEL_W && m.y > win.y + RULER_H;
 
         if (hover && ImGui.getIO().getKeyCtrl() && ImGui.getIO().getMouseWheel() != 0)
-            ppf = Math.max(1.5f, Math.min(40f, ppf * (1 + ImGui.getIO().getMouseWheel() * 0.1f)));
+            ppf = Math.clamp(ppf * (1 + ImGui.getIO().getMouseWheel() * 0.1f), 1.5f, 40f);
 
         // Fonds de lignes + quadrillage tous les 10 frames
         for (int r = 0; r < rows.size(); r++) {
@@ -177,7 +177,7 @@ public class TimelinePanel {
             Row row = rows.get(r);
             float y = y0 + r * ROW_H;
             if (y + ROW_H < win.y + RULER_H || y > win.y + size.y) continue;
-            if (row.track == null) dl.addText(win.x + 8, y + 4, TEXT, row.entity.type().id().getPath() + " #" + row.entityIdx);
+            if (row.track == null) dl.addText(win.x + 8, y + 4, TEXT, row.entity.getName());
             else dl.addText(win.x + 26, y + 4, DIM, row.track);
         }
         dl.addRectFilled(win.x, win.y, win.x + LABEL_W, win.y + RULER_H, BG_BAR);

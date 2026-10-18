@@ -36,6 +36,11 @@ public class InspectorPanel {
 
         ImGui.text("Entity");
         ImGui.textDisabled(e.type().id().toString());
+        ImString buf = new ImString(e.getName(), 128);
+        if(ImGui.inputText("Entity Name", buf))
+            e.setName(buf.get());
+
+        boolean removeEntity = ImGui.button("Delete");
         ImGui.separator();
 
         ImGui.text("Values at Frame " + Math.round(ed.frame));
@@ -44,6 +49,9 @@ public class InspectorPanel {
 
         keyframeSection(ed);
         ImGui.end();
+
+        if(removeEntity)
+            ed.deleteEntity(e);
     }
 
     private void anchorSection(CutsceneEditor ed) {

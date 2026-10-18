@@ -2,6 +2,7 @@ package io.github.gcjojo.cutscenelib.cutscene.entities;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gcjojo.cutscenelib.CutsceneLib;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
@@ -9,6 +10,8 @@ import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityType;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityTypes;
 import io.github.gcjojo.cutscenelib.serialization.TrackType;
 import io.github.gcjojo.liblib.tween.Easing;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -17,6 +20,9 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public abstract class CutsceneEntity {
+    @Getter
+    @Setter
+    private String name;
     public final Map<String, CutsceneTrack<?>> tracks = new HashMap<>();
 
     // Claude Slop
@@ -31,6 +37,9 @@ public abstract class CutsceneEntity {
     public abstract void activate();
     public abstract void deactivate();
 
+    public CutsceneEntity() {
+        name = type().id().getPath();
+    }
 
     public void addTrack(String name) {
         Binding<?> b = bindings.get(name);
@@ -95,13 +104,17 @@ public abstract class CutsceneEntity {
 
     // Claude Slop
     protected static <E extends CutsceneEntity> MapCodec<E> tracksOnlyCodec(Supplier<E> factory) {
-        return Codec.unboundedMap(Codec.STRING, CutsceneTrack.CODEC)
+        return  RecordCodecBuilder.mapCodec( instance -> instance.group(
+                Codec.STRING.optionalFieldOf("name", "").forGetter(E::getName),
+                Codec.unboundedMap(Codec.STRING, CutsceneTrack.CODEC)
                 .optionalFieldOf("tracks", Map.of())
-                .xmap(tracks -> {
-                    E entity = factory.get();
-                    entity.tracks.putAll(tracks);
-                    return entity;
-                }, entity-> entity.tracks);
+                .forGetter(entity -> entity.tracks)
+            ).apply(instance, (name, tracks) -> {
+                E entity = factory.get();
+                entity.setName(name);
+                entity.tracks.putAll(tracks);
+                return entity;
+            }));
     }
 
     public static final Codec<CutsceneEntity> CODEC = CutsceneEntityTypes.CODEC.dispatch(CutsceneEntity::type, CutsceneEntityType::codec);

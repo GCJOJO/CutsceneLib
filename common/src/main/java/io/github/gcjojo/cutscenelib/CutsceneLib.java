@@ -18,6 +18,7 @@ import io.github.gcjojo.cutscenelib.cutscene.CutsceneLoader;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneManager;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneCamera;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneMob;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutscenePlayer;
 import io.github.gcjojo.cutscenelib.network.CutsceneNetwork;
 import io.github.gcjojo.cutscenelib.network.payloads.PlayCutscenePayload;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityTypes;
@@ -53,6 +54,7 @@ public final class CutsceneLib {
 
         CutsceneEntityTypes.register(CutsceneCamera.TYPE);
         CutsceneEntityTypes.register(CutsceneMob.TYPE);
+        CutsceneEntityTypes.register(CutscenePlayer.TYPE);
         TrackTypes.register(TrackTypes.POSITION);
         TrackTypes.register(TrackTypes.ROTATION);
         TrackTypes.register(TrackTypes.HEAD_ROTATION);

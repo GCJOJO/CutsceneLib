@@ -26,7 +26,7 @@ public class CutsceneNetwork {
 
     public static void registerClientListeners() {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, PlayCutscenePayload.TYPE, PlayCutscenePayload.STREAM_CODEC, (payload, context) -> {
-            context.queue(() -> CutsceneManager.playCutscene(payload.cutsceneId()));
+            context.queue(() -> CutsceneManager.playCutscene(payload.cutsceneId(), payload.anchorPos(), payload.anchorRot()));
         });
     }
 
