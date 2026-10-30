@@ -11,6 +11,16 @@ import java.util.Collection;
 
 public class CutsceneLibAPIImpl extends CutsceneLibAPI {
     @Override
+    public void playCutsceneLocal(ResourceLocation cutsceneId) {
+        CutsceneManager.playCutscene(cutsceneId);
+    }
+
+    @Override
+    public void playCutsceneLocal(ResourceLocation cutsceneId, Vec3 anchorPosition, Vector3f anchorRotation) {
+        CutsceneManager.playCutscene(cutsceneId, anchorPosition, anchorRotation);
+    }
+
+    @Override
     public void playCutscene(ServerPlayer player, ResourceLocation cutsceneId) {
         playCutscene(player, cutsceneId, Vec3.ZERO, new Vector3f(0f));
     }
