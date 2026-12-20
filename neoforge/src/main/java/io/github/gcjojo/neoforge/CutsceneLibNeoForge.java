@@ -1,5 +1,6 @@
 package io.github.gcjojo.neoforge;
 
+import io.github.gcjojo.cutscenelib.CutsceneLibClient;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneManager;
 import io.github.gcjojo.liblib.LibLib;
 import io.github.gcjojo.liblib.neoforge.LibLibNeoForge;
@@ -30,7 +31,7 @@ public final class CutsceneLibNeoForge {
     @Mod(value = CutsceneLib.MOD_ID, dist = Dist.CLIENT)
     public static class CutsceneLibClientNeoForge {
         public CutsceneLibClientNeoForge() {
-            CutsceneLib.initClient();
+            CutsceneLibClient.initClient();
             NeoForge.EVENT_BUS.register(new ClientEventHandler());
         }
 

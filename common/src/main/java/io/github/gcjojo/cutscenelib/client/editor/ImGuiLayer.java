@@ -2,6 +2,7 @@ package io.github.gcjojo.cutscenelib.client.editor;
 
 import com.mojang.blaze3d.vertex.BufferUploader;
 import dev.architectury.platform.Platform;
+import imgui.ImFont;
 import imgui.ImGui;
 import imgui.ImGuiIO;
 import imgui.extension.imguizmo.ImGuizmo;

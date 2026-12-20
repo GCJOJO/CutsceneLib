@@ -43,12 +43,6 @@ public final class CutsceneLib {
         return LOGGER;
     }
 
-    public static final KeyMapping OPEN_EDITOR = new KeyMapping(
-            String.format("key.%s.open_editor", CutsceneLib.MOD_ID),
-            GLFW.GLFW_KEY_F7,
-            String.format("key.categories.%s", CutsceneLib.MOD_ID)
-    );
-
     public static void init() {
         CutsceneNetwork.registerPackets();
 
@@ -64,42 +58,11 @@ public final class CutsceneLib {
         TrackTypes.register(TrackTypes.MOB_ID);
         TrackTypes.register(TrackTypes.NBT);
 
-        ReloadListenerRegistry.register(
-                PackType.CLIENT_RESOURCES,
-                new CutsceneLoader(),
-                ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "cutscenes"));
-
         LibLib.setCutsceneLibAPI(new CutsceneLibAPIImpl());
     }
 
     public static void registerCommands(CommandManager<CommandSourceStack> commandManager) {
         AnnotationParser<CommandSourceStack> annotationParser = new AnnotationParser<>(commandManager, CommandSourceStack.class);
         annotationParser.parse(new CutsceneCommand());
-    }
-
-    public static void initClient() {
-        CutsceneNetwork.registerClientListeners();
-
-        KeyMappingRegistry.register(OPEN_EDITOR);
-
-        ClientTickEvent.CLIENT_POST.register(minecraft -> {
-            while(OPEN_EDITOR.consumeClick()) {
-                if(minecraft.screen instanceof CutsceneEditorScreen) {
-                    minecraft.screen.onClose();
-                    return;
-                }
-
-                if(CutsceneManager.currentCutscene == null)
-                    CutsceneManager.currentCutscene = new Cutscene(null);
-
-                Cutscene working = CutsceneManager.currentCutscene;
-                CutsceneManager.setEditor(true);
-                minecraft.setScreen(new CutsceneEditorScreen(new CutsceneEditor(working.getId(), working)));
-            }
-        });
-
-        ClientLifecycleEvent.CLIENT_STOPPING.register((client) -> {
-            ImGuiLayer.shutdown();
-        });
     }
 }

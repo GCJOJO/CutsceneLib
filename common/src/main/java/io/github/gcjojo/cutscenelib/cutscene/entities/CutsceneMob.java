@@ -2,20 +2,19 @@ package io.github.gcjojo.cutscenelib.cutscene.entities;
 
 import com.mojang.serialization.MapCodec;
 import io.github.gcjojo.cutscenelib.CutsceneLib;
+import io.github.gcjojo.cutscenelib.client.CutsceneClientWorld;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneManager;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityType;
 import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -106,7 +105,7 @@ public class CutsceneMob extends CutsceneEntity {
         ResourceLocation mobTypeId = ResourceLocation.tryParse(mobTypeStr);
         if(mobTypeId == null || mobTypeId == lastMobTypeId) return;
 
-        ClientLevel level = Minecraft.getInstance().level;
+        Level level = CutsceneClientWorld.getLevel();
         if(level == null) return;
 
         if(mob != null)
@@ -132,7 +131,7 @@ public class CutsceneMob extends CutsceneEntity {
 
         created.setYHeadRot(headRotation);
 
-        level.addEntity(created);
+        CutsceneClientWorld.addEntity(created);
         mob = created;
         lastMobTypeId = mobTypeId;
     }

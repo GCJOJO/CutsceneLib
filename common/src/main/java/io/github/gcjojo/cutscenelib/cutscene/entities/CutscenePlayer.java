@@ -3,6 +3,7 @@ package io.github.gcjojo.cutscenelib.cutscene.entities;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.MapCodec;
 import io.github.gcjojo.cutscenelib.CutsceneLib;
+import io.github.gcjojo.cutscenelib.client.CutsceneClientWorld;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneManager;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityType;
@@ -11,13 +12,7 @@ import io.github.gcjojo.liblib.entity.LibLibEntities;
 import io.github.gcjojo.liblib.entity.Mannequin;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -45,17 +40,13 @@ public class CutscenePlayer extends CutsceneEntity {
 
     @Override
     public void activate() {
-        LocalPlayer localPlayer = Minecraft.getInstance().player;
-        ClientLevel level = Minecraft.getInstance().level;
-        if(localPlayer == null || level == null) return;
-
-        GameProfile profile = localPlayer.getGameProfile();
-
+        Level level = CutsceneClientWorld.getLevel();
+        GameProfile profile = CutsceneClientWorld.getLocalPlayerProfile();
 
         mannequin = new Mannequin(LibLibEntities.MANNEQUIN.get(), level);
         mannequin.setProfile(profile);
 
-        level.addEntity(mannequin);
+        CutsceneClientWorld.addEntity(mannequin);
     }
 
     @Override
