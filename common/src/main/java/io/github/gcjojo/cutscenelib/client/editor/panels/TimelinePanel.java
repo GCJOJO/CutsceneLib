@@ -5,7 +5,7 @@ import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.flag.ImGuiWindowFlags;
 import io.github.gcjojo.cutscenelib.client.editor.CutsceneEditor;
-import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneElement;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityType;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityTypes;
@@ -25,7 +25,7 @@ public class TimelinePanel {
     private boolean draggingKey, scrubbing;
     private float ctxFrame;
 
-    private record Row(CutsceneEntity entity, int entityIdx, String track) {}
+    private record Row(CutsceneElement entity, int entityIdx, String track) {}
 
     public void render(CutsceneEditor ed) {
         ImGui.begin("Timeline");
@@ -61,7 +61,7 @@ public class TimelinePanel {
 
         if (ImGui.button("+ Track")) ImGui.openPopup("add_track");
         if (ImGui.beginPopup("add_track")) {
-            CutsceneEntity e = ed.entity();
+            CutsceneElement e = ed.entity();
             if (e == null) ImGui.textDisabled("Select an Entity");
             else {
                 boolean any = false;
@@ -83,7 +83,7 @@ public class TimelinePanel {
 
     private void draw(CutsceneEditor ed) {
         List<Row> rows = new ArrayList<>();
-        var ents = ed.cutscene.entities();
+        var ents = ed.cutscene.elements();
         for (int i = 0; i < ents.size(); i++) {
             rows.add(new Row(ents.get(i), i, null));
             for (String t : ents.get(i).tracks.keySet()) rows.add(new Row(ents.get(i), i, t));
@@ -215,7 +215,7 @@ public class TimelinePanel {
         ed.select(row.entityIdx, row.track, frame);
     }
 
-    private static Iterable<Float> allFrames(CutsceneEntity e) {
+    private static Iterable<Float> allFrames(CutsceneElement e) {
         TreeSet<Float> all = new TreeSet<>();
         for (CutsceneTrack<?> t : e.tracks.values()) all.addAll(t.keyframes().keySet());
         return all;

@@ -12,7 +12,7 @@ import imgui.extension.imguizmo.ImGuizmo;
 import imgui.extension.imguizmo.flag.Mode;
 import imgui.extension.imguizmo.flag.Operation;
 import io.github.gcjojo.cutscenelib.client.editor.*;
-import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneElement;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
 import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
 import io.github.gcjojo.liblib.client.ClientCameraManager;
@@ -131,7 +131,7 @@ public class ViewportPanel {
         ImDrawList dl = ImGui.getWindowDrawList();
         dl.pushClipRect(x, y, x + w, y + h, true);
 
-        CutsceneEntity e = ed.entity();
+        CutsceneElement e = ed.entity();
         if (e != null) drawPath(ed, e, dl, viewProj, cam, x, y, w, h);
 
         Window win = Minecraft.getInstance().getWindow();
@@ -166,7 +166,7 @@ public class ViewportPanel {
         }
     }
 
-    private void drawPath(CutsceneEditor ed, CutsceneEntity e, ImDrawList dl, Matrix4f vp, Vec3 cam,
+    private void drawPath(CutsceneEditor ed, CutsceneElement e, ImDrawList dl, Matrix4f vp, Vec3 cam,
                           float x, float y, float w, float h) {
         CutsceneTrack<?> pos = e.tracks.get("pos");
         if (pos == null || pos.type() != TrackTypes.POSITION) return;

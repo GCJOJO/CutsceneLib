@@ -1,21 +1,17 @@
 package io.github.gcjojo.cutscenelib.client.editor;
 
-import dev.architectury.platform.Platform;
 import imgui.extension.imguizmo.flag.Mode;
 import imgui.extension.imguizmo.flag.Operation;
-import io.github.gcjojo.cutscenelib.client.editor.panels.CutsceneFileDialogue;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneFiles;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneTime;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneCamera;
-import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneElement;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityType;
 import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
 import io.github.gcjojo.liblib.math.CameraMath;
 import io.github.gcjojo.liblib.tween.Easing;
-import lombok.Getter;
-import lombok.Setter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -23,7 +19,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 
@@ -35,7 +30,7 @@ public class CutsceneEditor {
     public Path file = null;
     public final EditorHistory history = new EditorHistory();
 
-    public float frame;
+    public float frame, previousFrame;
     public boolean playing, loop, showFrustums = true, previewCamera = false;
 
     public int selectedEntity = -1;
@@ -65,13 +60,13 @@ public class CutsceneEditor {
             setAnchor(new Cutscene.AnchorPoint(p.position(), new Vector3f(0, p.getYRot(), 0)));
     }
 
-    public CutsceneEntity entity() {
-        var list = cutscene.entities();
+    public CutsceneElement entity() {
+        var list = cutscene.elements();
         return selectedEntity >= 0 && selectedEntity < list.size() ? list.get(selectedEntity) : null;
     }
 
     public CutsceneTrack<?> track() {
-        CutsceneEntity e = entity();
+        CutsceneElement e = entity();
         return e != null && selectedTrack != null ? e.tracks.get(selectedTrack) : null;
     }
 
@@ -87,7 +82,7 @@ public class CutsceneEditor {
 
     public float length() {
         float max = 0;
-        for(CutsceneEntity e : cutscene.entities()){
+        for(CutsceneElement e : cutscene.elements()){
             for(CutsceneTrack<?> track : e.tracks().values()){
                 if(!track.keyframes().isEmpty()) max = Math.max(max, track.keyframes().lastKey());
             }
@@ -107,12 +102,14 @@ public class CutsceneEditor {
     public void advance(float dt) {
         if(!playing) return;
 
+        previousFrame = frame;
         frame += CutsceneTime.framesFor(dt);
         float len = length();
         if(frame >= len)
         {
             if(loop) {
-                frame = 0;
+                frame = previousFrame = 0;
+                cutscene.elements().forEach(CutsceneElement::stopPlayback);
             }
             else {
                 frame = len;
@@ -122,9 +119,11 @@ public class CutsceneEditor {
     }
 
     public void applyPreview() {
-        for(CutsceneEntity e : cutscene.entities()) {
+        for(CutsceneElement e : cutscene.elements()) {
             if(e instanceof CutsceneCamera cam && !previewCamera) continue;
             e.apply(frame);
+            if(playing) e.onPlayback(previousFrame, frame);
+            else e.stopPlayback();
         }
     }
 
@@ -132,9 +131,9 @@ public class CutsceneEditor {
     public void redo() { if(history.redo()) fixSelection(); }
 
     public void fixSelection() {
-        if(selectedEntity >= cutscene.entities().size()) selectedEntity = -1;
-        CutsceneEntity e = entity();
-        if(e == null || selectedTrack == null || e.tracks.containsKey(selectedTrack)) {
+        if(selectedEntity >= cutscene.elements().size()) selectedEntity = -1;
+        CutsceneElement e = entity();
+        if(e == null || selectedTrack == null || !e.tracks.containsKey(selectedTrack)) {
             selectedTrack = null;
             selectedKey = Float.NaN;
             return;
@@ -143,27 +142,27 @@ public class CutsceneEditor {
             selectedKey = Float.NaN;
     }
 
-    public Vec3 toWorldPos(CutsceneEntity e, float f) {
+    public Vec3 toWorldPos(CutsceneElement e, float f) {
         CutsceneTrack<?> t = e.tracks.get("pos");
         if(t == null || t.type() != TrackTypes.POSITION) return null;
         Vec3 local = (Vec3) t.sample(f);
         return local != null ? anchor().toWorld(local) : null;
     }
 
-    public Quaternionf toWorldQuat(CutsceneEntity e, float f) {
+    public Quaternionf toWorldQuat(CutsceneElement e, float f) {
         CutsceneTrack<?> t = e.tracks.get("rot");
         Vector3f local = t != null && t.type() == TrackTypes.ROTATION ? (Vector3f) t.sample(f) : null;
         if (local == null) local = new Vector3f();
         return anchor().quat().mul(CameraMath.toQuat(local));
     }
 
-    public double fov(CutsceneEntity e, float f) {
+    public double fov(CutsceneElement e, float f) {
         CutsceneTrack<?> t = e.tracks.get("fov");
         if (t != null && t.type() == TrackTypes.FOV && t.sample(f) instanceof Double d) return d;
         return Minecraft.getInstance().options.fov().get();
     }
 
-    public void onGizmo(CutsceneEntity e, Vec3 worldPos, Quaternionf worldQuat) {
+    public void onGizmo(CutsceneElement e, Vec3 worldPos, Quaternionf worldQuat) {
         int f = Math.round(frame);
         if(gizmoOperation == Operation.TRANSLATE)
         {
@@ -208,8 +207,8 @@ public class CutsceneEditor {
         selectedKey = Float.NaN;
     }
 
-    public void deleteEntity(CutsceneEntity entity) {
-        cutscene.entities().remove(entity);
+    public void deleteEntity(CutsceneElement entity) {
+        cutscene.elements().remove(entity);
         fixSelection();
         entity.deactivate();
     }
@@ -218,7 +217,7 @@ public class CutsceneEditor {
         return EditorHistory.keyframe(t, f, null);
     }
 
-    public void addTrack(CutsceneEntity e, String name) {
+    public void addTrack(CutsceneElement e, String name) {
         CutsceneTrack<?> t = e.createTrack(name);
         if(t == null) return;
         history.execute(EditorHistory.track(e, name, t));
@@ -226,18 +225,18 @@ public class CutsceneEditor {
     }
 
     public void deleteSelectedTrack() {
-        CutsceneEntity e = entity();
+        CutsceneElement e = entity();
         if(e != null && selectedTrack != null) history.execute(EditorHistory.track(e, selectedTrack, null));
         selectedTrack = null;
         selectedKey = Float.NaN;
     }
 
     public void addEntity(CutsceneEntityType<?> type) {
-        var list = cutscene.entities();
+        var list = cutscene.elements();
         history.execute(EditorHistory.entity(list, list.size(), type.factory().get(), true));
-        int newEntityId = cutscene.entities().size() - 1;
+        int newEntityId = cutscene.elements().size() - 1;
         select(newEntityId, null, Float.NaN);
-        CutsceneEntity entity = entity();
+        CutsceneElement entity = entity();
         if(entity != null)
             entity.activate();
     }

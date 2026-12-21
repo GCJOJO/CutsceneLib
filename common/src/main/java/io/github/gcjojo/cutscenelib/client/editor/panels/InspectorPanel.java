@@ -6,14 +6,14 @@ import imgui.type.ImString;
 import io.github.gcjojo.cutscenelib.CutsceneLib;
 import io.github.gcjojo.cutscenelib.client.editor.CutsceneEditor;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
-import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneElement;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
+import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
 import io.github.gcjojo.liblib.tween.Easing;
 import io.github.gcjojo.liblib.tween.Easings;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import org.checkerframework.checker.units.qual.N;
 import org.joml.Vector3f;
 
 // Claude Slop
@@ -27,7 +27,7 @@ public class InspectorPanel {
         anchorSection(ed);
         ImGui.separator();
 
-        CutsceneEntity e = ed.entity();
+        CutsceneElement e = ed.entity();
         if (e == null) {
             ImGui.textDisabled("Select an entity in the timeline");
             ImGui.end();
@@ -68,12 +68,17 @@ public class InspectorPanel {
     private <T> void trackValue(CutsceneEditor ed, String name, CutsceneTrack<T> track) {
         T value = track.sample(ed.frame);
         if (value == null) return;
-        Object edited = edit(name, value);
+        Object edited = track.type() == TrackTypes.TEXT ? editText(name, (String) value) : edit(name, value);
+
         if (edited != null) ed.setKey(track, Math.round(ed.frame), edited);
     }
 
     /** Widget selon le type de la donnée. Renvoie la nouvelle valeur si elle a changé, sinon null. */
     private static Object edit(String label, Object v) {
+        if (v instanceof Vec2 p) {
+            float[] a = { p.x, p.y };
+            return ImGui.dragFloat2(label, a, 0.05f) ? new Vec2(a[0], a[1]) : null;
+        }
         if (v instanceof Vec3 p) {
             float[] a = {(float) p.x, (float) p.y, (float) p.z};
             return ImGui.dragFloat3(label, a, 0.05f) ? new Vec3(a[0], a[1], a[2]) : null;
@@ -108,6 +113,11 @@ public class InspectorPanel {
         }
         ImGui.textDisabled(label + " : Uneditable type");
         return null;
+    }
+
+    private static Object editText(String label, String value) {
+        ImString buf = new ImString(value, 2048);
+        return ImGui.inputTextMultiline(label, buf, 0, 80) ? buf.get() : null;
     }
 
     private void keyframeSection(CutsceneEditor ed) {

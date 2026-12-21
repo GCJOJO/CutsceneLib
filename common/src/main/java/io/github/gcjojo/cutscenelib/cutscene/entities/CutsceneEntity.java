@@ -1,121 +1,143 @@
 package io.github.gcjojo.cutscenelib.cutscene.entities;
 
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gcjojo.cutscenelib.CutsceneLib;
+import io.github.gcjojo.cutscenelib.client.CutsceneClientWorld;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
-import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
+import io.github.gcjojo.cutscenelib.cutscene.CutsceneManager;
 import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityType;
-import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityTypes;
-import io.github.gcjojo.cutscenelib.serialization.TrackType;
-import io.github.gcjojo.liblib.tween.Easing;
+import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
 import lombok.Getter;
 import lombok.Setter;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
+import java.util.concurrent.atomic.AtomicInteger;
 
-public abstract class CutsceneEntity {
+public class CutsceneEntity extends CutsceneElement {
+    private static final AtomicInteger CLIENT_ENTITY_ID = new AtomicInteger(-1);
+
     @Getter
     @Setter
-    private String name;
-    public final Map<String, CutsceneTrack<?>> tracks = new HashMap<>();
+    private String mobTypeStr = "minecraft:pig";
 
-    // Claude Slop
-    private record Binding<T>(TrackType<T> type, Supplier<T> getter, Consumer<T> setter) { }
-    private final Map<String, Binding<?>> bindings = new LinkedHashMap<>();
+    private ResourceLocation lastMobTypeId = null;
 
-    protected <T> void bind(String name, TrackType<T> type, Supplier<T> getter, Consumer<T> setter) {
-        bindings.put(name, new Binding<>(type, getter, setter));
-    }
-    // Fin Claude Slop
+    @Getter
+    @Setter
+    private Vec3 position = Vec3.ZERO;
 
-    public abstract void activate();
-    public abstract void deactivate();
+    @Getter
+    @Setter
+    private Vector3f rotation = new Vector3f(0f);
+
+    @Getter
+    @Setter
+    private float headRotation = 0f;
+
+    @Getter
+    @Setter
+    private CompoundTag nbt = new CompoundTag();
+
+    @Getter
+    @Setter
+    private LivingEntity mob = null;
+
+    public static final MapCodec<CutsceneEntity> CODEC = tracksOnlyCodec(CutsceneEntity::new);
+
+    public static final CutsceneEntityType<CutsceneEntity> TYPE =
+            new CutsceneEntityType<>(ResourceLocation.fromNamespaceAndPath(CutsceneLib.MOD_ID, "mob"), CODEC, CutsceneEntity::new);
 
     public CutsceneEntity() {
-        name = type().id().getPath();
+        bind("pos", TrackTypes.POSITION, this::getPosition, this::setPosition);
+        bind("rot", TrackTypes.ROTATION, this::getRotation, this::setRotation);
+        bind("head_rot", TrackTypes.HEAD_ROTATION, this::getHeadRotation, this::setHeadRotation);
+        bind("mob_id", TrackTypes.MOB_ID, this::getMobTypeStr, this::setMobTypeStr);
+        bind("nbt", TrackTypes.NBT, this::getNbt, this::setNbt);
+
+        addTrack("mob_id");
     }
 
-    public void addTrack(String name) {
-        Binding<?> b = bindings.get(name);
-        if(b != null && !tracks.containsKey(name)) tracks.put(name, newTrack(b));
-    }
-
-    public void addTrack(String trackName, CutsceneTrack<?> track) {
-        tracks.put(trackName, track);
-    }
-
-    public CutsceneTrack<?> createTrack(String name) {
-        Binding<?> b = bindings.get(name);
-        return b == null || tracks.containsKey(name) ? null : newTrack(b);
-    }
-
-    private <T> CutsceneTrack<T> newTrack(Binding<T> b) {
-        CutsceneTrack<T> t = new CutsceneTrack<>(b.type());
-        t.addKeyframe(0, Easing.LINEAR, b.type().copy(b.getter().get()));
-        return t;
-    }
-
-    public void apply(float currentFrame) {
-        tracks.forEach((name, track) -> {
-            Binding<?> binding = bindings.get(name);
-            if(binding == null) return;
-            applyTrack(name, track, binding, currentFrame);
-        });
+    @Override
+    public void activate() {
         onApplied();
     }
 
-    // Claude Slop
-    @SuppressWarnings("unchecked")
-    private <T> void applyTrack(String name, CutsceneTrack<?> track, Binding<T> binding, float currentFrame) {
-        if(track.type() != binding.type()) {
-            CutsceneLib.getLogger().warn("Track \"{}\", need type {}, got {}", name, binding.type().id(), track.type().id());
-            return;
+    @Override
+    public void deactivate() {
+        if(mob != null) {
+            mob.discard();
+            mob = null;
+        }
+    }
+
+    @Override
+    protected void onApplied() {
+        summonEntity();
+
+        if(mob == null) return;
+
+        Cutscene.AnchorPoint anchor = CutsceneManager.currentCutscene.getAnchor();
+
+        mob.moveTo(anchor.toWorld(position));
+        mob.setXRot(rotation.x);
+        mob.setYRot(rotation.y);
+
+        mob.setYHeadRot(headRotation);
+        mergeNbt(mob);
+    }
+
+    protected void mergeNbt(LivingEntity entity) {
+        CompoundTag mergedNbt = new CompoundTag();
+        mob.saveWithoutId(mergedNbt);
+
+        mergedNbt.merge(nbt);
+        entity.readAdditionalSaveData(mergedNbt);
+    }
+
+    protected void summonEntity() {
+        ResourceLocation mobTypeId = ResourceLocation.tryParse(mobTypeStr);
+        if(mobTypeId == null || (mob != null && mobTypeId.equals(lastMobTypeId))) return;
+
+        Level level = CutsceneClientWorld.getLevel();
+        if(level == null) return;
+
+        if(mob != null)
+        {
+            mob.discard();
+            mob = null;
         }
 
-        T value = ((CutsceneTrack<T>) track).sample(currentFrame);
-        if(value != null) binding.setter().accept(value);
+        EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getOptional(mobTypeId).orElse(null);
+        if(entityType == null) {
+            CutsceneLib.getLogger().warn("Invalid Mob Id Type : {}", mobTypeId);
+            return;
+        }
+        LivingEntity created = (LivingEntity) entityType.create(level);
+        if(created == null) return;
+
+        Cutscene.AnchorPoint anchor = CutsceneManager.currentCutscene.getAnchor();
+
+        created.setId(CLIENT_ENTITY_ID.decrementAndGet());
+        created.moveTo(anchor.toWorld(position));
+        created.setXRot(rotation.x);
+        created.setYRot(rotation.y);
+
+        created.setYHeadRot(headRotation);
+
+        CutsceneClientWorld.addEntity(created);
+        mob = created;
+        lastMobTypeId = mobTypeId;
     }
 
-    protected abstract void onApplied();
-
-    public Map<String, Object> snapshot() {
-        Map<String, Object> out = new HashMap<>();
-        bindings.forEach((name, b) -> out.put(name, b.getter().get()));
-        return out;
+    @Override
+    public CutsceneEntityType<?> type() {
+        return TYPE;
     }
-
-    public Map<String, TrackType<?>> availableTracks() {
-        Map<String, TrackType<?>> out = new LinkedHashMap<>();
-        bindings.forEach((name, b) -> out.put(name, b.type()));
-        return out;
-    }
-
-    // Fin Claude Slop
-
-    public Map<String, CutsceneTrack<?>> tracks() { return tracks; }
-
-    public abstract CutsceneEntityType<?> type();
-
-    // Claude Slop
-    protected static <E extends CutsceneEntity> MapCodec<E> tracksOnlyCodec(Supplier<E> factory) {
-        return  RecordCodecBuilder.mapCodec( instance -> instance.group(
-                Codec.STRING.optionalFieldOf("name", "").forGetter(E::getName),
-                Codec.unboundedMap(Codec.STRING, CutsceneTrack.CODEC)
-                .optionalFieldOf("tracks", Map.of())
-                .forGetter(entity -> entity.tracks)
-            ).apply(instance, (name, tracks) -> {
-                E entity = factory.get();
-                entity.setName(name);
-                entity.tracks.putAll(tracks);
-                return entity;
-            }));
-    }
-
-    public static final Codec<CutsceneEntity> CODEC = CutsceneEntityTypes.CODEC.dispatch(CutsceneEntity::type, CutsceneEntityType::codec);
 }

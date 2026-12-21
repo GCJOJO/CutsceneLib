@@ -2,7 +2,7 @@ package io.github.gcjojo.cutscenelib.client.editor;
 
 import imgui.ImDrawList;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneCamera;
-import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneElement;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -21,9 +21,9 @@ public class CameraFrustumGizmo {
     public static void drawAll(CutsceneEditor ed, ImDrawList dl, Matrix4f vp, Vec3 cam,
                                float x, float y, float w, float h, float aspect) {
         if (!ed.shouldShowFrustums()) return;
-        CutsceneEntity selected = ed.entity();
+        CutsceneElement selected = ed.entity();
 
-        for (CutsceneEntity e : ed.cutscene.entities()) {
+        for (CutsceneElement e : ed.cutscene.elements()) {
             if (!(e instanceof CutsceneCamera)) continue;
             boolean sel = e == selected;
 
@@ -37,7 +37,7 @@ public class CameraFrustumGizmo {
         }
     }
 
-    private static void draw(CutsceneEditor ed, CutsceneEntity e, float frame, ImDrawList dl, Matrix4f vp, Vec3 cam,
+    private static void draw(CutsceneEditor ed, CutsceneElement e, float frame, ImDrawList dl, Matrix4f vp, Vec3 cam,
                              float x, float y, float w, float h, float aspect,
                              int col, float thickness, float lengthScale) {
         Vec3 pos = ed.toWorldPos(e, frame);

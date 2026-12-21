@@ -1,6 +1,6 @@
 package io.github.gcjojo.cutscenelib.client.editor;
 
-import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneElement;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
 import org.jetbrains.annotations.Nullable;
 
@@ -87,12 +87,12 @@ public class EditorHistory {
         return new Move<>(track, from, to);
     }
 
-    public static Command track(CutsceneEntity entity, String name, @Nullable CutsceneTrack<?> after) {
-        return new TrackChange(entity, name, entity.tracks.get(name), after);
+    public static Command track(CutsceneElement element, String name, @Nullable CutsceneTrack<?> after) {
+        return new TrackChange(element, name, element.tracks.get(name), after);
     }
 
-    public static Command entity(List<CutsceneEntity> list, int index, CutsceneEntity entity, boolean added) {
-        return new EntityChange(list, index, entity, added);
+    public static Command entity(List<CutsceneElement> list, int index, CutsceneElement element, boolean added) {
+        return new EntityChange(list, index, element, added);
     }
 
     public static Command composite(List<Command> commands) {
@@ -142,27 +142,30 @@ public class EditorHistory {
         }
     }
 
-    private record TrackChange(CutsceneEntity entity, String name,
+    private record TrackChange(CutsceneElement element, String name,
                                CutsceneTrack<?> before, CutsceneTrack<?> after) implements Command {
         @Override public void apply() { set(after); }
 
         @Override public void revert() { set(before); }
 
         private void set(CutsceneTrack<?> t) {
-            if (t == null) entity.tracks.remove(name);
-            else entity.tracks.put(name, t);
+            if (t == null) element.tracks.remove(name);
+            else element.tracks.put(name, t);
         }
     }
 
-    private record EntityChange(List<CutsceneEntity> list, int index, CutsceneEntity entity,
+    private record EntityChange(List<CutsceneElement> list, int index, CutsceneElement element,
                                 boolean added) implements Command {
         @Override public void apply() { change(added); }
 
         @Override public void revert() { change(!added); }
 
         private void change(boolean add) {
-            if (add) list.add(Math.min(index, list.size()), entity);
-            else list.remove(entity);
+            if (add) list.add(Math.min(index, list.size()), element);
+            else {
+                element.stopPlayback();
+                list.remove(element);
+            }
         }
     }
 

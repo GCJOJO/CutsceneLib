@@ -3,8 +3,7 @@ package io.github.gcjojo.cutscenelib.cutscene;
 import com.google.gson.*;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
-import io.github.gcjojo.cutscenelib.CutsceneLib;
-import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneElement;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
 import io.github.gcjojo.liblib.math.CameraMath;
 import lombok.Getter;
@@ -57,10 +56,10 @@ public class Cutscene {
     @Getter
     private final ResourceLocation id;
 
-    private final List<CutsceneEntity> entities = new ArrayList<>();
+    private final List<CutsceneElement> elements = new ArrayList<>();
     private float currentFrame = 0;
 
-    public List<CutsceneEntity> entities() { return entities; }
+    public List<CutsceneElement> elements() { return elements; }
 
     public Cutscene(ResourceLocation newId) {
         id = newId;
@@ -68,9 +67,9 @@ public class Cutscene {
 
     // Claude Slop
     public static Codec<Cutscene> codec(ResourceLocation id) {
-        return CutsceneEntity.CODEC.listOf()
-                .fieldOf("entities")
-                .xmap(list -> { var c = new Cutscene(id); c.entities.addAll(list); return c; }, Cutscene::entities)
+        return CutsceneElement.CODEC.listOf()
+                .fieldOf("elements")
+                .xmap(list -> { var c = new Cutscene(id); c.elements.addAll(list); return c; }, Cutscene::elements)
                 .codec();
     }
 
@@ -103,13 +102,18 @@ public class Cutscene {
     // Fin Claude Slop
 
     public void updateCutscene(float deltaTime) {
+        float previousFrame = currentFrame;
         currentFrame += deltaTime * (CutsceneTime.FPS * 0.05f); // 1 / 20
-        entities.forEach(entity -> entity.apply(currentFrame));
+
+        elements.forEach(element -> {
+            element.apply(currentFrame);
+            element.onPlayback(previousFrame, currentFrame);
+        });
     }
 
     public float length() {
         float max = 0;
-        for(CutsceneEntity e : entities()){
+        for(CutsceneElement e : elements()){
             for(CutsceneTrack<?> track : e.tracks().values()){
                 if(!track.keyframes().isEmpty()) max = Math.max(max, track.keyframes().lastKey());
             }
@@ -121,12 +125,12 @@ public class Cutscene {
         return currentFrame >= length();
     }
 
-    public void addEntity(CutsceneEntity newEntity) {
-        entities.add(newEntity);
+    public void addElement(CutsceneElement newEntity) {
+        elements.add(newEntity);
     }
 
     public void activate() {
-        entities.forEach(CutsceneEntity::activate);
+        elements.forEach(CutsceneElement::activate);
     }
-    public void deactivate() { entities.forEach(CutsceneEntity::deactivate); }
+    public void deactivate() { elements.forEach(CutsceneElement::deactivate); }
 }

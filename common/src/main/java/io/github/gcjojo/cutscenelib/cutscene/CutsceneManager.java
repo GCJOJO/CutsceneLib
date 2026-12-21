@@ -2,6 +2,7 @@ package io.github.gcjojo.cutscenelib.cutscene;
 
 import dev.architectury.networking.NetworkManager;
 import io.github.gcjojo.cutscenelib.network.payloads.PlayCutscenePayload;
+import io.github.gcjojo.liblib.CameraChunkLoader;
 import io.github.gcjojo.liblib.CameraManager;
 import io.github.gcjojo.liblib.LibLib;
 import io.github.gcjojo.liblib.network.LibLibNetwork;
@@ -31,8 +32,10 @@ public class CutsceneManager {
 
     public static Cutscene currentCutscene = null;
 
+    private static boolean playing = false;
+
     public static void update(float deltaTime) {
-        if(currentCutscene != null && !isEditor) {
+        if(currentCutscene != null && playing && !isEditor) {
             currentCutscene.updateCutscene(deltaTime);
             if(currentCutscene.hasFinished())
                 onCutsceneFinished();
@@ -40,6 +43,8 @@ public class CutsceneManager {
     }
 
     public static void onCutsceneFinished() {
+        playing = false;
+
         currentCutscene.deactivate();
         currentCutscene = null;
 
@@ -62,7 +67,9 @@ public class CutsceneManager {
         if(!cutscenes.containsKey(cutsceneId))
             return;
 
+        if(currentCutscene != null) currentCutscene.deactivate();
         currentCutscene = cutscenes.get(cutsceneId).copy();
+        playing = true;
         //LocalPlayer player = Minecraft.getInstance().player;
         //if(player == null) return;
         //Cutscene.AnchorPoint anchor = new Cutscene.AnchorPoint(player.position(), new Vector3f(player.getXRot(), player.getYRot(), 0));
@@ -82,6 +89,7 @@ public class CutsceneManager {
     }
 
     public static void sendCutsceneToPlayer(ServerPlayer player, ResourceLocation cutsceneId, Vec3 anchorPos, Vector3f anchorRot) {
+        CameraChunkLoader.allow(player);
         NetworkManager.sendToPlayer(player, new PlayCutscenePayload(cutsceneId, anchorPos, anchorRot));
     }
 
@@ -90,6 +98,7 @@ public class CutsceneManager {
     }
 
     public static void sendCutsceneToPlayers(Collection<ServerPlayer> players, ResourceLocation cutsceneId, Vec3 anchorPos, Vector3f anchorRot) {
+        players.forEach(CameraChunkLoader::allow);
         NetworkManager.sendToPlayers(players, new PlayCutscenePayload(cutsceneId, anchorPos, anchorRot));
     }
 

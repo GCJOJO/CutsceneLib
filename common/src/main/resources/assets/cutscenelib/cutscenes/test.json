@@ -1,5 +1,5 @@
 {
-  "entities": [
+  "elements": [
     {
       "type": "cutscenelib:camera",
       "tracks": {

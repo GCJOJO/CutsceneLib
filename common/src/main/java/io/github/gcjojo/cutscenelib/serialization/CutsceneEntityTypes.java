@@ -3,7 +3,7 @@ package io.github.gcjojo.cutscenelib.serialization;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import io.github.gcjojo.cutscenelib.CutsceneLib;
-import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneEntity;
+import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneElement;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.*;
@@ -12,8 +12,8 @@ import java.util.*;
 public class CutsceneEntityTypes {
     private static final Map<ResourceLocation, CutsceneEntityType<?>> REGISTRY = new HashMap<>();
 
-    public static <E extends CutsceneEntity> CutsceneEntityType<?> register(CutsceneEntityType<E> type) {
-        if (REGISTRY.putIfAbsent(type.id(), type) == null) {
+    public static <E extends CutsceneElement> CutsceneEntityType<?> register(CutsceneEntityType<E> type) {
+        if (REGISTRY.putIfAbsent(type.id(), type) != null) {
             CutsceneLib.getLogger().warn("Cutscene Entity Type already registered : {}", type.id());
             return REGISTRY.get(type.id());
         }

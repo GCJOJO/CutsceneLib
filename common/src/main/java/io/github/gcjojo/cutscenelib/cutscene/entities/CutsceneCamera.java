@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-public class CutsceneCamera extends CutsceneEntity {
+public class CutsceneCamera extends CutsceneElement {
     @Getter
     @Setter
     public Vec3 position = Vec3.ZERO;
@@ -55,7 +55,8 @@ public class CutsceneCamera extends CutsceneEntity {
 
     @Override
     public void deactivate() {
-        ClientCameraManager.setActive(false);
+        if(!CutsceneManager.isEditor())
+            ClientCameraManager.setActive(false);
     }
 
     @Override
