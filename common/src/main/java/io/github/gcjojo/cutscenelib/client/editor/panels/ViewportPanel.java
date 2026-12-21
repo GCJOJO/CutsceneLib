@@ -4,6 +4,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.systems.RenderSystem;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
@@ -50,7 +51,17 @@ public class ViewportPanel {
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target.frameBufferId);
         GL30.glBlitFramebuffer(0, 0, main.width, main.height, 0, 0, target.width, target.height,
                 GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+        forceOpaqueAlpha();
         main.bindWrite(false);
+    }
+
+    private void forceOpaqueAlpha() {
+        target.bindWrite(false);
+        RenderSystem.disableScissor();
+        RenderSystem.colorMask(false, false, false, false);
+        RenderSystem.clearColor(0f, 0f, 0f, 1f);
+        RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+        RenderSystem.colorMask(true, true, true, true);
     }
 
     public void close() {
