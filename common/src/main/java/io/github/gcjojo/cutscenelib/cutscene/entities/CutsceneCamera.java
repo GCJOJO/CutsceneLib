@@ -51,12 +51,15 @@ public class CutsceneCamera extends CutsceneElement {
     @Override
     public void activate() {
         ClientCameraManager.setActive(true);
+        ClientCameraManager.setFovActive(true);
     }
 
     @Override
     public void deactivate() {
-        if(!CutsceneManager.isEditor())
+        if(!CutsceneManager.isEditor()) {
             ClientCameraManager.setActive(false);
+            ClientCameraManager.setFovActive(false);
+        }
     }
 
     @Override
