@@ -12,6 +12,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+import static io.github.gcjojo.cutscenelib.client.editor.Ui.px;
+
 // Clade Slop
 public final class NbtEditor {
     private static final String[] TYPE_NAMES = {"Byte", "Short", "Int", "Long", "Float", "Double", "String", "Compound", "List"};
@@ -83,8 +85,8 @@ public final class NbtEditor {
             } else {
                 ImGui.alignTextToFramePadding();
                 ImGui.text(key);
-                ImGui.sameLine(140);
-                ImGui.setNextItemWidth(-40);
+                ImGui.sameLine(px(130));
+                ImGui.setNextItemWidth(-px(32));
                 Tag replacement = editLeaf(child);
                 if (replacement != null) {
                     tag.put(key, replacement);
@@ -132,8 +134,8 @@ public final class NbtEditor {
             } else {
                 ImGui.alignTextToFramePadding();
                 ImGui.text("[" + i + "]");
-                ImGui.sameLine(140);
-                ImGui.setNextItemWidth(-40);
+                ImGui.sameLine(px(130));
+                ImGui.setNextItemWidth(-px(32));
                 Tag replacement = editLeaf(el);
                 if (replacement != null) {
                     list.set(i, replacement); // même type : accepté par ListTag
@@ -172,7 +174,7 @@ public final class NbtEditor {
         boolean changed = false;
         if (ImGui.smallButton("+ field")) ImGui.openPopup("add_entry");
         if (ImGui.beginPopup("add_entry")) {
-            ImGui.setNextItemWidth(160);
+            ImGui.setNextItemWidth(px(160));
             ImGui.inputText("key", newKey);
             String key = newKey.get().trim();
             boolean valid = !key.isEmpty() && !tag.contains(key);
@@ -266,7 +268,7 @@ public final class NbtEditor {
         }
 
         ImVec2 avail = ImGui.getContentRegionAvail();
-        if (ImGui.inputTextMultiline("##snbt", snbt, avail.x, Math.max(80, avail.y - 60))) snbtEdited = true;
+        if (ImGui.inputTextMultiline("##snbt", snbt, avail.x, px(140))) snbtEdited = true;
         if (!snbtEdited) snbt.set(lastText); // tant que l'utilisateur n'a rien tapé, on suit la valeur réelle
 
         CompoundTag result = null;

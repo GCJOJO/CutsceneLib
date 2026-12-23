@@ -11,6 +11,9 @@ import imgui.ImVec2;
 import imgui.extension.imguizmo.ImGuizmo;
 import imgui.extension.imguizmo.flag.Mode;
 import imgui.extension.imguizmo.flag.Operation;
+import imgui.flag.ImGuiCol;
+import imgui.flag.ImGuiStyleVar;
+import imgui.flag.ImGuiWindowFlags;
 import io.github.gcjojo.cutscenelib.client.editor.*;
 import io.github.gcjojo.cutscenelib.cutscene.entities.CutsceneElement;
 import io.github.gcjojo.cutscenelib.cutscene.tracks.CutsceneTrack;
@@ -26,13 +29,15 @@ import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
+import static io.github.gcjojo.cutscenelib.client.editor.Ui.px;
+
 // Claude Slop
 public class ViewportPanel {
     private static final String[] RATIO_NAMES = { "Free", "16:9", "21:9", "4:3", "1:1" };
     private static final float[] RATIOS = { 0f, 16f / 9, 21f / 9, 4f / 3, 1f };
     private int ratioIdx = 0;
 
-    private static final int PATH = 0xFF40B8F0, KEY = 0xFF40B8F0, WHITE = 0xFFFFFFFF;
+    private static final int WHITE = 0xFFFFFFFF;
 
     private final EditorCamera camera = new EditorCamera();
     private TextureTarget target;
@@ -70,8 +75,13 @@ public class ViewportPanel {
     }
 
     public void render(CutsceneEditor ed, float dt) {
-        ImGui.begin("Viewport");
-        toolbar(ed);
+        ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, 0f, 0f);
+        ImGui.pushStyleColor(ImGuiCol.WindowBg, Ui.LINE);
+        Ui.nextPanel();
+        ImGui.begin("Viewport", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
+        ImGui.popStyleColor();
+        ImGui.popStyleVar();
+        ImVec2 panel = ImGui.getCursorScreenPos();
 
         ImVec2 avail = ImGui.getContentRegionAvail();
         if (target == null || avail.x < 8 || avail.y < 8) { ImGui.end(); return; }
@@ -92,30 +102,70 @@ public class ViewportPanel {
 
         if (!ed.previewCamera) camera.update(hovered, dt);
         overlay(ed, p.x, p.y, w, h, aspect);
+        toolbar(ed, panel.x, panel.y, avail.x, avail.y);
         ImGui.end();
     }
 
-    private void toolbar(CutsceneEditor ed) {
-        if (ImGui.radioButton("Move", ed.gizmoOperation == Operation.TRANSLATE)) ed.gizmoOperation = Operation.TRANSLATE;
-        ImGui.sameLine();
-        if (ImGui.radioButton("Rotate", ed.gizmoOperation == Operation.ROTATE)) ed.gizmoOperation = Operation.ROTATE;
-        ImGui.sameLine();
-        if (ImGui.radioButton("Local", ed.gizmoCoordinateMode == Mode.LOCAL)) ed.gizmoCoordinateMode = Mode.LOCAL;
-        ImGui.sameLine();
-        if (ImGui.radioButton("Global", ed.gizmoCoordinateMode == Mode.WORLD)) ed.gizmoCoordinateMode = Mode.WORLD;
-        ImGui.sameLine();
-        if (ImGui.checkbox("Camera View", ed.previewCamera)) ed.previewCamera = !ed.previewCamera;
-        ImGui.sameLine();
-        if (ImGui.checkbox("Frustums", ed.showFrustums)) ed.showFrustums = !ed.showFrustums;
-        ImGui.sameLine();
-        ImGui.setNextItemWidth(80);
-        if (ImGui.beginCombo("##ratio", RATIO_NAMES[ratioIdx])) {
+    /** Outils posés sur l'image, à dessiner en dernier. Sans place, les boutons ne gardent que leur icône. */
+    private void toolbar(CutsceneEditor ed, float x, float y, float w, float h) {
+        String ratio = Ui.iconLabel(RATIO_NAMES[ratioIdx], Ui.DOWN);
+        String[] tools = {Ui.iconLabel(Ui.MOVE, "Move"), Ui.iconLabel(Ui.ROTATE, "Rotate"), "Local", "Global",
+                Ui.iconLabel(Ui.CAMERA_ICON, "Camera view"), Ui.iconLabel(Ui.FRUSTUM, "Frustums")};
+        if (groupWidth(tools) + Ui.buttonWidth(ratio) + px(50) > w)
+            tools = new String[]{Ui.MOVE, Ui.ROTATE, "L", "G", Ui.CAMERA_ICON, Ui.FRUSTUM};
+
+        float top = y + px(10);
+        float next = group(x + px(10), top, tools[0], tools[1]) + px(8);
+        if (Ui.toggle(tools[0], ed.gizmoOperation == Operation.TRANSLATE)) ed.gizmoOperation = Operation.TRANSLATE;
+        Ui.tooltip("Move the selected element");
+        ImGui.sameLine(0, px(2));
+        if (Ui.toggle(tools[1], ed.gizmoOperation == Operation.ROTATE)) ed.gizmoOperation = Operation.ROTATE;
+        Ui.tooltip("Rotate the selected element");
+
+        group(next, top, tools[2], tools[3]);
+        if (Ui.toggle(tools[2], ed.gizmoCoordinateMode == Mode.LOCAL)) ed.gizmoCoordinateMode = Mode.LOCAL;
+        Ui.tooltip("Use the axes of the element");
+        ImGui.sameLine(0, px(2));
+        if (Ui.toggle(tools[3], ed.gizmoCoordinateMode == Mode.WORLD)) ed.gizmoCoordinateMode = Mode.WORLD;
+        Ui.tooltip("Use the axes of the world");
+
+        group(x + w - px(10) - groupWidth(tools[4], tools[5], ratio), top, tools[4], tools[5], ratio);
+        if (Ui.toggle(tools[4], ed.previewCamera)) ed.previewCamera = !ed.previewCamera;
+        Ui.tooltip("Look through the cutscene camera");
+        ImGui.sameLine(0, px(2));
+        if (Ui.toggle(tools[5], ed.showFrustums)) ed.showFrustums = !ed.showFrustums;
+        Ui.tooltip("Show what each camera sees");
+        ImGui.sameLine(0, px(2));
+        if (Ui.ghost(ratio)) ImGui.openPopup("ratio");
+        Ui.tooltip("Aspect ratio");
+        ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, px(8), px(8));
+        if (ImGui.beginPopup("ratio")) {
             for (int i = 0; i < RATIOS.length; i++)
-                if (ImGui.selectable(RATIO_NAMES[i], i == ratioIdx)) ratioIdx = i;
-            ImGui.endCombo();
+                if (ImGui.menuItem(RATIO_NAMES[i], "", i == ratioIdx)) ratioIdx = i;
+            ImGui.endPopup();
         }
-        ImGui.sameLine();
-        ImGui.textDisabled("Right Click + WASD to fly");
+        ImGui.popStyleVar();
+
+        if (ed.previewCamera || h < px(120)) return;
+        String hint = "Right click + WASD to fly";
+        float hintW = ImGui.calcTextSizeX(hint) + px(16), hintH = ImGui.getFontSize() + px(10), hintY = y + h - hintH - px(10);
+        ImDrawList dl = ImGui.getWindowDrawList();
+        dl.addRectFilled(x + px(10), hintY, x + px(10) + hintW, hintY + hintH, Ui.alpha(Ui.PANEL, 0xD8), px(5));
+        dl.addText(x + px(18), hintY + px(5), Ui.TEXT, hint);
+    }
+
+    private static float groupWidth(String... labels) {
+        float width = px(6) + px(2) * (labels.length - 1);
+        for (String label : labels) width += Ui.buttonWidth(label);
+        return width;
+    }
+
+    /** Dessine le fond d'un groupe de boutons, place le curseur dedans et renvoie son bord droit. */
+    private static float group(float x, float y, String... labels) {
+        float width = groupWidth(labels);
+        ImGui.getWindowDrawList().addRectFilled(x, y, x + width, y + ImGui.getFrameHeight() + px(6), Ui.alpha(Ui.PANEL, 0xEC), px(7));
+        ImGui.setCursorScreenPos(x + px(3), y + px(3));
+        return x + width;
     }
 
     private void overlay(CutsceneEditor ed, float x, float y, float w, float h, float aspect) {
@@ -171,19 +221,19 @@ public class ViewportPanel {
         CutsceneTrack<?> pos = e.tracks.get("pos");
         if (pos == null || pos.type() != TrackTypes.POSITION) return;
 
+        int color = Ui.typeColor(e.type());
         float[] prev = null;
         for (float f = 0; f <= ed.length(); f += 2) {
             Vec3 wp = ed.toWorldPos(e, f);
             float[] s = wp == null ? null : project(wp, vp, cam, x, y, w, h);
-            if (prev != null && s != null) dl.addLine(prev[0], prev[1], s[0], s[1], PATH, 1.5f);
+            if (prev != null && s != null) dl.addLine(prev[0], prev[1], s[0], s[1], color, px(2));
             prev = s;
         }
         for (float f : pos.keyframes().keySet()) {
             Vec3 wp = ed.toWorldPos(e, f);
             float[] s = wp == null ? null : project(wp, vp, cam, x, y, w, h);
             if (s == null) continue;
-            int col = f == ed.selectedKey ? WHITE : KEY;
-            dl.addQuadFilled(s[0], s[1] - 5, s[0] + 5, s[1], s[0], s[1] + 5, s[0] - 5, s[1], col);
+            Ui.diamond(dl, s[0], s[1], px(6), f == ed.selectedKey ? WHITE : color);
         }
     }
 

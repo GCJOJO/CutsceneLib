@@ -5,6 +5,7 @@ import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiSelectableFlags;
 import imgui.type.ImString;
+import io.github.gcjojo.cutscenelib.client.editor.Ui;
 import io.github.gcjojo.cutscenelib.cutscene.Cutscene;
 import io.github.gcjojo.cutscenelib.cutscene.CutsceneFiles;
 import net.minecraft.resources.ResourceLocation;
@@ -14,7 +15,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
+
+import static io.github.gcjojo.cutscenelib.client.editor.Ui.px;
 
 // Claude Slop
 public class CutsceneFileDialogue {
@@ -67,19 +69,20 @@ public class CutsceneFileDialogue {
         var vp = ImGui.getMainViewport();
         ImGui.setNextWindowPos(vp.getPosX() + vp.getSizeX() / 2, vp.getPosY() + vp.getSizeY() / 2,
                 ImGuiCond.Appearing, 0.5f, 0.5f);
-        ImGui.setNextWindowSize(560, 450, ImGuiCond.Appearing);
+        ImGui.setNextWindowSize(px(600), px(480), ImGuiCond.Appearing);
         if (!ImGui.beginPopupModal(title)) return;
 
-        ImGui.setNextItemWidth(400);
+        ImGui.setNextItemWidth(px(400));
         ImGui.inputText("Directory##root", rootInput);
         ImGui.sameLine();
         if (ImGui.button("Refresh")) refresh();
 
-        ImGui.setNextItemWidth(400);
+        ImGui.setNextItemWidth(px(400));
         ImGui.inputText("Filter##filter", filter);
 
         boolean activate = false;
-        float footer = mode == Mode.SAVE_AS ? 105 : 70;
+        float line = ImGui.getFrameHeightWithSpacing();
+        float footer = line * (mode == Mode.SAVE_AS ? 3 : 2) + (error != null ? line : 0);
         // NB : la signature de beginChild varie selon la version d'imgui-java (ChildFlags à partir de 1.90).
         if (ImGui.beginChild("##entries", 0, -footer, true)) {
             String f = filter.get().toLowerCase();
@@ -99,7 +102,7 @@ public class CutsceneFileDialogue {
         if (error != null) ImGui.textColored(1f, 0.45f, 0.45f, 1f, error);
 
         if (mode == Mode.SAVE_AS) {
-            ImGui.setNextItemWidth(400);
+            ImGui.setNextItemWidth(px(400));
             ImGui.inputText("Id##id", idInput);
             ResourceLocation id = parse(idInput.get());
             boolean exists = id != null && entries.contains(id);
@@ -109,7 +112,7 @@ public class CutsceneFileDialogue {
             else ImGui.text(" ");
 
             ImGui.beginDisabled(id == null);
-            if (ImGui.button(exists ? "Overwrite" : "Save")) {
+            if (Ui.primary(exists ? "Overwrite" : "Save")) {
                 onSaveAs.accept(id, CutsceneFiles.path(root, id));
                 ImGui.closeCurrentPopup();
             }
@@ -117,7 +120,7 @@ public class CutsceneFileDialogue {
         } else {
             ImGui.text(selected == null ? "No file selected" : selected.toString());
             ImGui.beginDisabled(selected == null);
-            if (ImGui.button("Open")) activate = true;
+            if (Ui.primary("Open")) activate = true;
             ImGui.endDisabled();
         }
 

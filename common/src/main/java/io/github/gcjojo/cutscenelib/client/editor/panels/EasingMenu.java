@@ -41,7 +41,7 @@ public class EasingMenu {
     }
 
     /** « in_out » → « In Out ». */
-    private static String pretty(String s) {
+    static String pretty(String s) {
         StringBuilder sb = new StringBuilder();
         for (String part : s.split("_")) {
             if (part.isEmpty()) continue;

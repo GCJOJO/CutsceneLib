@@ -41,5 +41,12 @@ versionRange = "[${liblib_version},)"
 ordering = "AFTER"
 side = "BOTH"
 
+[[dependencies.cutscenelib]]
+modId = "liblib"
+type = "required"
+versionRange = "[${liblib_version},${liblib_version_max})"
+ordering = "AFTER"
+side = "BOTH"
+
 [[mixins]]
 config = "cutscenelib.mixins.json"

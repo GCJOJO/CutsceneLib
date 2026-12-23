@@ -6,6 +6,7 @@ import imgui.flag.ImGuiInputTextFlags;
 import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
+import io.github.gcjojo.cutscenelib.client.editor.Ui;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.function.Consumer;
@@ -43,6 +44,7 @@ public class IdPrompt {
             focuesRequested = false;
         }
 
+        ImGui.setNextItemWidth(Ui.px(340));
         boolean enter = ImGui.inputText("##id", input, ImGuiInputTextFlags.EnterReturnsTrue);
 
         String text = input.get().trim();
@@ -54,7 +56,7 @@ public class IdPrompt {
         if(error != null) ImGui.textColored(1f, 0.45f, 0.45f, 1f, error);
 
         boolean valid = error == null;
-        if((ImGui.button("Create") || enter) && valid) {
+        if((Ui.primary("Create") || enter) && valid) {
             onConfirm.accept(id);
             ImGui.closeCurrentPopup();
         }

@@ -49,7 +49,11 @@ public class CutsceneFiles {
     }
 
     public static Cutscene read(Path root, ResourceLocation id) throws IOException {
-        try(var reader = Files.newBufferedReader(path(root, id))) {
+        return readFile(path(root, id), id);
+    }
+
+    public static Cutscene readFile(Path file, ResourceLocation id) throws IOException {
+        try(var reader = Files.newBufferedReader(file)) {
             return Cutscene.fromJson(JsonParser.parseReader(reader), id);
         }
     }

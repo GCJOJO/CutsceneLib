@@ -14,7 +14,7 @@ import org.joml.Vector4f;
 public class CameraFrustumGizmo {
     private static final float NEAR = 0.3f;    // distance du plan proche dessiné
     private static final float LENGTH = 3f;    // longueur d'affichage du frustum, pas le vrai plan lointain
-    private static final int SELECTED = 0xFF40D8FF, NORMAL = 0x9940B8F0, GHOST = 0x4040B8F0; // ABGR
+    private static final int SELECTED = Ui.CAMERA, NORMAL = Ui.alpha(Ui.CAMERA, 0x99), GHOST = Ui.alpha(Ui.CAMERA, 0x40);
 
     private CameraFrustumGizmo() {}
 

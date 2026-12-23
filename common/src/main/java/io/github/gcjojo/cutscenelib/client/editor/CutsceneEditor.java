@@ -20,6 +20,8 @@ import org.joml.Vector3f;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 // Claude Slop
@@ -36,6 +38,7 @@ public class CutsceneEditor {
     public int selectedEntity = -1;
     public String selectedTrack;
     public float selectedKey = Float.NaN;
+    private boolean changedOutsideHistory; // renommer ou supprimer un élément ne passe pas par l'historique
     public int gizmoOperation = Operation.TRANSLATE;
     public int gizmoCoordinateMode = Mode.WORLD;
 
@@ -195,6 +198,38 @@ public class CutsceneEditor {
         if (keyframe != null) history.execute(EditorHistory.keyframe(track, f, new CutsceneTrack.Keyframe<>(easing, keyframe.data())));
     }
 
+    /** Ajoute une keyframe à cette frame, ou retire celle qui y est. */
+    public void toggleKey(String trackName, float f) {
+        CutsceneElement e = entity();
+        CutsceneTrack<?> t = e != null ? e.tracks.get(trackName) : null;
+        if(t == null) return;
+        select(selectedEntity, trackName, f);
+        if(t.keyframes().containsKey(f)) deleteSelectedKey();
+        else addKeyAt(t, f);
+    }
+
+    /** Va à la keyframe suivante (1) ou précédente (-1), toutes pistes confondues. */
+    public void jumpToKey(int direction) {
+        Float target = null;
+        for(CutsceneElement e : cutscene.elements()) {
+            for(CutsceneTrack<?> t : e.tracks.values()) {
+                Float key = direction > 0 ? t.keyframes().higherKey(frame) : t.keyframes().lowerKey(frame);
+                if(key != null && (target == null || (direction > 0 ? key < target : key > target))) target = key;
+            }
+        }
+        if(target == null) return;
+        playing = false;
+        setFrame(target);
+    }
+
+    /** Pistes de l'élément, dans l'ordre où il les déclare. */
+    public List<String> trackNames(CutsceneElement e) {
+        List<String> names = new ArrayList<>(e.availableTracks().keySet());
+        names.retainAll(e.tracks.keySet());
+        for(String name : e.tracks.keySet()) if(!names.contains(name)) names.add(name);
+        return names;
+    }
+
     public void moveSelectedKey(float to) {
         CutsceneTrack<?> t = track();
         if(t != null && history.execute(EditorHistory.move(t, selectedKey, to))) selectedKey = to;
@@ -209,6 +244,7 @@ public class CutsceneEditor {
 
     public void deleteEntity(CutsceneElement entity) {
         cutscene.elements().remove(entity);
+        changedOutsideHistory = true;
         fixSelection();
         entity.deactivate();
     }
@@ -241,9 +277,18 @@ public class CutsceneEditor {
             entity.activate();
     }
 
+    public void rename(CutsceneElement e, String name) {
+        e.setName(name);
+        changedOutsideHistory = true;
+    }
+
     public void save() throws IOException {
         CutsceneFiles.write(file, cutscene);
+        history.markSaved();
+        changedOutsideHistory = false;
     }
+
+    public boolean isDirty() { return changedOutsideHistory || history.isDirty(); }
 
     public boolean shouldShowFrustums() {
         return showFrustums && !previewCamera;
