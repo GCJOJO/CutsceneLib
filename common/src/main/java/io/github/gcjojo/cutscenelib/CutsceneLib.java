@@ -9,6 +9,7 @@ import io.github.gcjojo.cutscenelib.serialization.CutsceneEntityTypes;
 import io.github.gcjojo.cutscenelib.serialization.TrackTypes;
 import io.github.gcjojo.liblib.LibLib;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.resources.ResourceLocation;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.annotations.AnnotationParser;
 import org.slf4j.Logger;
@@ -20,6 +21,11 @@ public final class CutsceneLib {
 
     public static Logger getLogger() {
         return LOGGER;
+    }
+
+    // Stolen from NeoForge
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
     }
 
     public static void init() {
