@@ -59,7 +59,8 @@ public class CutsceneManager {
         LibLib.setLockMouseInput(false);
         LibLib.setLockKeyboardInput(false);
 
-        NetworkManager.sendToServer(new CutsceneFinishedPayload(cutsceneId));
+        if(NetworkManager.canServerReceive(CutsceneFinishedPayload.TYPE))
+            NetworkManager.sendToServer(new CutsceneFinishedPayload(cutsceneId));
         CutsceneLibAPI.LOCAL_CUTSCENE_COMPLETED.invoker().onLocalCutsceneCompleted(cutsceneId);
     }
 
