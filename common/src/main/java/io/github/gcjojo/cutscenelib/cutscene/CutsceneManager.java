@@ -1,10 +1,14 @@
 package io.github.gcjojo.cutscenelib.cutscene;
 
 import dev.architectury.networking.NetworkManager;
+import io.github.gcjojo.cutscenelib.CutsceneLib;
+import io.github.gcjojo.cutscenelib.network.CutsceneNetwork;
+import io.github.gcjojo.cutscenelib.network.payloads.CutsceneFinishedPayload;
 import io.github.gcjojo.cutscenelib.network.payloads.PlayCutscenePayload;
 import io.github.gcjojo.liblib.CameraChunkLoader;
 import io.github.gcjojo.liblib.CameraManager;
 import io.github.gcjojo.liblib.LibLib;
+import io.github.gcjojo.liblib.api.CutsceneLibAPI;
 import io.github.gcjojo.liblib.network.LibLibNetwork;
 import lombok.Getter;
 import lombok.Setter;
@@ -43,6 +47,7 @@ public class CutsceneManager {
     }
 
     public static void onCutsceneFinished() {
+        ResourceLocation cutsceneId = currentCutscene.getId();
         playing = false;
 
         currentCutscene.deactivate();
@@ -53,6 +58,9 @@ public class CutsceneManager {
 
         LibLib.setLockMouseInput(false);
         LibLib.setLockKeyboardInput(false);
+
+        NetworkManager.sendToServer(new CutsceneFinishedPayload(cutsceneId));
+        CutsceneLibAPI.LOCAL_CUTSCENE_COMPLETED.invoker().onLocalCutsceneCompleted(cutsceneId);
     }
 
     public static void playCutscene(ResourceLocation cutsceneId) {
